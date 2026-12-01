@@ -1,0 +1,213 @@
+========================================================================
+FASE 1 — LOGIN, USUARIOS, PERMISOS Y CONFIGURACIÓN GENERAL
+Proyecto: AssetManager — Control de Activos Fijos
+========================================================================
+
+CONTEXTO
+-------
+Web app MVC en C#/.NET (LTS), SQL Server + EF Core, ASP.NET Core
+Identity, monolito on-premise, ~10 usuarios. UI en español.
+Esta es la Fase 1 de un proyecto por fases. NO implementar entidades de
+activos, categorías, fotos, asignaciones, mantenimientos, notificaciones
+ni importación Excel en esta fase. Solo lo descrito aquí.
+
+ESTRUCTURA DE SOLUCIÓN
+----------------------
+- AssetManager.Domain      (entidades, interfaces)
+- AssetManager.Infrastructure (EF Core, DbContext, migraciones, servicios)
+- AssetManager.Application (handlers, validadores, DTOs)
+- AssetManager.Web (ASP.NET Core MVC, vistas, controladores)
+
+CONVENCIONES
+------------
+- async/await sin .Result ni .Wait(); AsNoTracking en lecturas;
+  paginación obligatoria en listados; evitar N+1.
+- Validación con DataAnnotations + FluentValidation.
+- Middleware de errores + vistas de error amigables.
+- Bootstrap 5, layout responsive, UI en español.
+- Connection strings y claves en appsettings.{Environment}.json.
+- Después de cada cambio: `dotnet build` y `dotnet test`.
+- Crear AGENTS.md en la raíz con comandos (build, test, lint) y
+  convenciones del proyecto.
+
+========================================================================
+1. TABLA DE CONFIGURACIÓN GENERAL (SetUp)
+========================================================================
+Entidad: ConfiguracionGeneral (tabla única, un solo registro editable).
+Campos:
+- Id (int, PK, siempre 1)
+- NombreEmpresa (string, requerido)
+- Telefono (string)
+- Direccion (string)
+- EmailContacto (string)
+- ImagenesPath (string, requerido) — ruta absoluta en el servidor donde
+  se almacenarán las fotos de activos (ej. C:\AssetManager\Fotos)
+- LogoPath (string, nullable) — ruta del logo de la empresa
+- FechaModificacion, ModificadoPor
+
+Pantallas:
+- Configuración → "Datos de la empresa y rutas" (solo permiso
+  Configuracion.Editar).
+- Seed inicial: un registro por defecto con NombreEmpresa="Mi Empresa",
+  ImagenesPath = "C:\AssetManager\Fotos".
+- Validar que ImagenesPath exista o sea creable al guardar; si no, error.
+- El layout debe mostrar NombreEmpresa en la barra superior, leído
+  desde esta configuración (cache en memoria con invalidación al editar).
+
+========================================================================
+2. IDENTITY Y MODELO DE SEGURIDAD
+========================================================================
+Entidades:
+- ApplicationUser : IdentityUser
+  Campos extra: NombreCompleto (req), Activo (bool, default true),
+  FechaCreacion (UTC), UltimoAcceso (nullable).
+- Rol : IdentityRole
+  Campos extra: Descripcion (string).
+- Permiso
+  - Id (int PK)
+  - Clave (string, única) — formato "Modulo.Accion", ej:
+    "Activos.Crear", "Activos.Editar", "Activos.Eliminar",
+    "Activos.Ver", "Usuarios.Crear", "Roles.Editar",
+    "Configuracion.Editar", "Auditoria.Ver", etc.
+  - Modulo (string)
+  - Accion (string)
+  - Descripcion (string)
+- RolPermiso (RolId, PermisoId) — relación N:M.
+
+Seed de permisos (base para fases futuras):
+- Modulos: Usuarios, Roles, Configuracion, Auditoria, Activos,
+  Categorias, Asignaciones, Mantenimientos, Notificaciones, Reportes,
+  Importacion.
+- Acciones por módulo: Ver, Crear, Editar, Eliminar (según aplique).
+- Crear los permisos de esta fase: Usuarios.*, Roles.*,
+  Configuracion.Ver, Configuracion.Editar, Auditoria.Ver.
+- Dejar la estructura lista para agregar permisos de futuras fases.
+
+Autorización por permisos:
+- Crear atributo [RequierePermiso("Modulo.Accion")] que:
+  1) Exige autenticación.
+  2) Verifica que algún rol del usuario tenga el permiso (cache por
+     usuario, invalidado al cambiar roles/permisos).
+- Aplicar a todos los controladores protegidos.
+- Menú lateral: mostrar/ocultar opciones según permisos del usuario.
+
+========================================================================
+3. PANTALLAS (MVC)
+========================================================================
+- /Account/Login       (login con email + password, recordarme, recuperar
+                        contraseña vía Identity token, sin envío real de
+                        correo: mostrar link en pantalla para entorno
+                        on-premise)
+- /Account/Logout
+- /Account/CambiarPassword
+- /Usuarios            (listado paginado, búsqueda, filtro activo/inactivo)
+- /Usuarios/Crear | Editar | Detalle
+  - Activar/Desactivar usuario (soft), resetear contraseña por admin.
+- /Roles               (listado)
+- /Roles/Crear | Editar | Detalle
+  - En Crear/Editar: matriz de permisos agrupada por módulo, con
+    checkboxes por acción. Guardado transaccional.
+- /Usuarios/{id}/Roles — asignación de roles a un usuario.
+- /Configuracion       (formulario único)
+- /Auditoria           (consulta global: filtros por usuario, entidad,
+                        acción, rango de fechas; paginada)
+
+Layout:
+- Sidebar con NombreEmpresa + logo (si configurado).
+- Sección usuario con nombre, rol principal, logout.
+- Menú dinámico según permisos.
+- Página de acceso denegado personalizada.
+
+========================================================================
+4. AUDITORÍA
+========================================================================
+Entidad: AuditoriaLog
+- Id (long PK)
+- UsuarioId (string, nullable)
+- UsuarioNombre (string, snapshot)
+- Accion (string) — "Crear", "Editar", "Eliminar", "Login",
+  "Logout", "LoginFallido"
+- Entidad (string) — nombre del tipo
+- EntidadId (string, nullable)
+- DatosAntes (nvarchar(max), JSON, nullable)
+- DatosDespues (nvarchar(max), JSON, nullable)
+- Fecha (UTC)
+- Ip (string)
+- Notas (string, nullable)
+
+Implementación:
+- SaveChangesInterceptor de EF Core que:
+  - Detecte Added/Modified/Deleted en entidades marcadas con interfaz
+    IAuditable.
+  - Serialice antes/después en JSON (ignorar navegaciones).
+  - Registre el UsuarioId actual desde IHttpContextAccessor.
+- En esta fase, marcar como IAuditable: ApplicationUser, Rol,
+  RolPermiso (solo cambios de asignación), ConfiguracionGeneral.
+  Dejar la interfaz lista para que en Fase 2 se aplique a Activo y
+  Categoria.
+- Registrar Login exitoso, Login fallido y Logout manualmente.
+- Vista /Auditoria: tabla con filtros y detalle expandible mostrando
+  los JSON antes/después (formato legible, no crudo).
+
+NOTA PARA FASE 2 (no implementar ahora):
+- En el detalle del activo se deberá mostrar el historial de auditoría
+  filtrado por Entidad="Activo" y EntidadId=id del activo.
+- El diseño de AuditoriaLog ya debe soportar esa consulta con índices
+  por (Entidad, EntidadId) y por Fecha.
+
+========================================================================
+5. SEGURIDAD Y CONFIGURACIÓN
+========================================================================
+- Bloqueo de cuenta tras N intentos fallidos (configurable en
+  appsettings, default 5), desbloqueo por admin.
+- Contraseñas: política Identity por defecto (8+, mayúscula, número,
+  símbolo).
+- CSRF en todos los formularios POST.
+- HTTPS obligatorio; redirección automática.
+- Cookies: HttpOnly, Secure, SameSite=Lax.
+- No loggear contraseñas ni tokens.
+
+========================================================================
+6. SEED INICIAL
+========================================================================
+- 1 usuario administrador:
+  Email: admin@empresa.local
+  Password: temporal, forzar cambio en primer login.
+  Rol: Administrador (todos los permisos).
+- Rol "Consulta" con permisos .Ver de todos los módulos (para pruebas).
+- Registro por defecto en ConfiguracionGeneral.
+- Todos los permisos base.
+
+========================================================================
+7. PRUEBAS
+========================================================================
+- Unitarias:
+  - Validador de contraseña, bloqueo por intentos.
+  - Cache de permisos por usuario se invalida al cambiar roles.
+  - Interceptor: registra antes/después correctamente.
+  - Validación de ImagenesPath (existencia/creación).
+- Integración:
+  - Login exitoso, fallido, bloqueado.
+  - Acceso autorizado/denegado por permiso en endpoint de prueba.
+  - CRUD usuario + rol + permiso refleja en bitácora.
+  - Cambio en ConfiguracionGeneral queda auditado.
+
+========================================================================
+CRITERIOS DE ACEPTACIÓN DE LA FASE
+========================================================================
+1. `dotnet build` sin warnings, `dotnet test` en verde.
+2. Migración aplicada en SQL Server local; seed cargado.
+3. Login funcional, cambio obligatorio de contraseña en primer acceso.
+4. Menú lateral dinámico según permisos del usuario logueado.
+5. Roles + permisos granulares (módulo.acción) editables por UI.
+6. Configuración general editable y reflejada en layout.
+7. Auditoría registrando Login/Logout/LoginFallido y cambios de
+   usuarios, roles y configuración; visible en /Auditoria.
+8. Acceso a ruta sin permiso → página "Acceso denegado".
+9. AGENTS.md creado con comandos y convenciones.
+
+AL TERMINAR:
+- Resumen de archivos creados/modificados.
+- Comandos ejecutados (build, migración, tests) y su resultado.
+- Lista de puntos que requieren decisión del usuario antes de Fase 2.
+- NO iniciar Fase 2. Esperar validación.

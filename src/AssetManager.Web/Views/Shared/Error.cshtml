@@ -1,0 +1,27 @@
+﻿@model ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="text-center py-5">
+    <div class="display-4 text-danger mb-2" aria-hidden="true"><i class="bi bi-exclamation-octagon"></i></div>
+    <h1 class="h3">No fue posible completar la solicitud</h1>
+    <p class="text-muted mb-4">@Model.Mensaje</p>
+
+    @if (Model.StatusCode.HasValue)
+    {
+        <p class="text-muted small">Código de estado: <code>@Model.StatusCode</code></p>
+    }
+
+    @if (Model.ShowRequestId)
+    {
+        <p class="text-muted small">
+            Identificador de la solicitud: <code>@Model.RequestId</code>
+        </p>
+    }
+
+    <div class="d-flex justify-content-center gap-2">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Volver al inicio</a>
+        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-secondary">Iniciar sesión</a>
+    </div>
+</div>

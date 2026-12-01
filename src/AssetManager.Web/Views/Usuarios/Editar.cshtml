@@ -1,0 +1,78 @@
+@model UsuarioEditarDto
+@{
+    ViewData["Title"] = "Editar usuario";
+    var rolesDisponibles = ViewData["RolesDisponibles"] as IReadOnlyList<string> ?? [];
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 mb-1">Editar usuario</h1>
+        <p class="text-muted mb-0">Actualice los datos de la cuenta y su rol.</p>
+    </div>
+    <a asp-action="Detalle" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Volver al detalle</a>
+</div>
+
+<form asp-action="Editar" asp-route-id="@Model.Id" method="post" novalidate>
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+    <div class="card mb-3">
+        <div class="card-header">Datos de la cuenta</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="NombreCompleto" class="form-label"></label>
+                    <input asp-for="NombreCompleto" class="form-control" />
+                    <span asp-validation-for="NombreCompleto" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">Rol y estado</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Rol" class="form-label"></label>
+                    <select asp-for="Rol" class="form-select">
+                        <option value="">Seleccione un rol…</option>
+                        @foreach (var rol in rolesDisponibles)
+                        {
+                            <option value="@rol">@rol</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Rol" class="text-danger small"></span>
+                    <p class="text-muted small mb-0 mt-1">
+                        Cada usuario tiene un solo rol. No es posible quitarse a sí mismo el rol Administrador.
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-check mt-md-4 pt-md-2">
+                        <input asp-for="Activo" class="form-check-input" />
+                        <label asp-for="Activo" class="form-check-label"></label>
+                    </div>
+                    <p class="text-muted small mb-0">
+                        Los usuarios desactivados no pueden iniciar sesión. No es posible desactivar su propia cuenta.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        <a asp-action="Detalle" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

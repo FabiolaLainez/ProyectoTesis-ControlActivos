@@ -1,0 +1,59 @@
+@inject IConfiguracionService ConfiguracionService
+@*
+    Encabezado de las hojas imprimibles (ficha de activo y reportes):
+    logo y datos de la empresa a la izquierda, título y fecha a la derecha.
+    Recibe el título a través de ViewData["TituloImpresion"].
+*@
+@{
+    var configuracion = await ConfiguracionService.ObtenerAsync();
+    var titulo = ViewData["TituloImpresion"] as string ?? "Ficha de activo";
+
+    string? logoSrc = null;
+    if (!string.IsNullOrWhiteSpace(configuracion.LogoPath))
+    {
+        if (configuracion.LogoPath.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+            || configuracion.LogoPath.StartsWith('/'))
+        {
+            logoSrc = configuracion.LogoPath;
+        }
+        else if (!System.IO.Path.IsPathRooted(configuracion.LogoPath))
+        {
+            logoSrc = Url.Content($"~/{configuracion.LogoPath.TrimStart('~', '/')}");
+        }
+    }
+}
+
+<header class="ficha-empresa">
+    @if (!string.IsNullOrWhiteSpace(logoSrc))
+    {
+        <img src="@logoSrc" alt="Logo de @configuracion.NombreEmpresa" class="ficha-logo" />
+    }
+    <div class="ficha-empresa-texto">
+        <p class="ficha-empresa-nombre">@configuracion.NombreEmpresa</p>
+        @if (!string.IsNullOrWhiteSpace(configuracion.Direccion)
+            || !string.IsNullOrWhiteSpace(configuracion.Telefono)
+            || !string.IsNullOrWhiteSpace(configuracion.EmailContacto))
+        {
+            <p class="ficha-empresa-datos">
+                @if (!string.IsNullOrWhiteSpace(configuracion.Direccion))
+                {
+                    <span>@configuracion.Direccion</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(configuracion.Telefono))
+                {
+                    <span>@configuracion.Telefono</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(configuracion.EmailContacto))
+                {
+                    <span>@configuracion.EmailContacto</span>
+                }
+            </p>
+        }
+    </div>
+    <div class="ficha-empresa-titulo">
+        <h2 class="ficha-titulo">@titulo</h2>
+        <p class="ficha-fecha">
+            Impreso el <span id="fichaFechaImpresion">@DateTime.Now.ToString("dd/MM/yyyy HH:mm")</span>
+        </p>
+    </div>
+</header>

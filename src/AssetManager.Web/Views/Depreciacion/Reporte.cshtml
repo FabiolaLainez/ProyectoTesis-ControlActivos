@@ -1,0 +1,334 @@
+@model ReporteViewModel
+@{
+    Layout = "_LayoutImpresion";
+    ViewData["Title"] = Model.Titulo;
+    ViewData["TituloImpresion"] = Model.Titulo;
+
+    // Con código se imprime la ficha del equipo: solo el cálculo más
+    // reciente; con "id", el cálculo elegido; con "historial", una sola
+    // sección con la información general de la depreciación. Sin código,
+    // el listado general. En todos los casos se usa el mismo formato que
+    // la ficha de activo: secciones con título en mayúsculas y rejilla
+    // dt/dd de dos columnas.
+    var porEquipo = Model.Activo is not null;
+    var activo = Model.Activo;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+    <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir</button>
+</div>
+
+<partial name="_CabeceraImpresion" />
+
+@if (porEquipo)
+{
+    <section class="ficha-seccion">
+        <h3 class="ficha-seccion-titulo">Datos del activo</h3>
+        <dl class="ficha-campos">
+            <div class="ficha-campo">
+                <dt>Código</dt>
+                <dd>@activo!.Codigo</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Inventario</dt>
+                <dd>@activo.CodigoInventario</dd>
+            </div>
+            <div class="ficha-campo ficha-campo-ancho">
+                <dt>Descripción del equipo</dt>
+                <dd>@activo.DescripcionEquipo</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Marca</dt>
+                <dd>@activo.Marca</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Modelo</dt>
+                <dd>@(string.IsNullOrWhiteSpace(activo.Modelo) ? "—" : activo.Modelo)</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Serie</dt>
+                <dd>@(string.IsNullOrWhiteSpace(activo.Serie) ? "—" : activo.Serie)</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Línea</dt>
+                <dd>@activo.Linea</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Tipo</dt>
+                <dd>@activo.Tipo</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Departamento</dt>
+                <dd>@activo.CentroCostosDepartamento</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Ubicación</dt>
+                <dd>@activo.Ubicacion</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Estado</dt>
+                <dd>@activo.Estado</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Responsable</dt>
+                <dd>@activo.Responsable</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Número de factura</dt>
+                <dd>@(string.IsNullOrWhiteSpace(activo.NumeroFactura) ? "—" : activo.NumeroFactura)</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Fecha de factura</dt>
+                <dd>@(activo.FechaFactura?.ToString("dd/MM/yyyy") ?? "—")</dd>
+            </div>
+            <div class="ficha-campo ficha-campo-ancho">
+                <dt>Proveedor</dt>
+                <dd>@(string.IsNullOrWhiteSpace(activo.NombreProveedor) ? "—" : activo.NombreProveedor)</dd>
+            </div>
+        </dl>
+    </section>
+}
+
+@if (Model.Historial.Items.Count == 0)
+{
+    <p class="text-center text-muted py-5">No hay cálculos de depreciación registrados.</p>
+}
+else if (porEquipo && Model.Resumen)
+{
+    @* Historial completo: una sola sección con la información general de
+       la depreciación, tomada del cálculo más reciente. *@
+    var ultimo = Model.Historial.Items[0];
+
+    <section class="ficha-seccion">
+        <h3 class="ficha-seccion-titulo">Resumen de depreciación</h3>
+        <dl class="ficha-campos">
+            <div class="ficha-campo">
+                <dt>Total de cálculos</dt>
+                <dd>@Model.Historial.TotalCount</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Fecha de inicio de depreciación</dt>
+                <dd>@ultimo.FechaInicioDepreciacion.ToString("dd/MM/yyyy")</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Fecha final de depreciación</dt>
+                <dd>@(ultimo.FechaFinalDepreciacion?.ToString("dd/MM/yyyy") ?? "—")</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Años de vida útil</dt>
+                <dd>@ultimo.AniosVidaUtil años</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Tasa de depreciación</dt>
+                <dd>@ultimo.TasaDepreciacion.ToString("0.##") %</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>% de residual</dt>
+                <dd>@ultimo.PorcentajeResidual.ToString("0.##") %</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Método de depreciación</dt>
+                <dd>@ultimo.MetodoDepreciacion</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Valor de adquisición</dt>
+                <dd>@ultimo.ValorAdquisicion.ToString("#,##0.##") HNL</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Valor residual</dt>
+                <dd>@ultimo.ValorResidual.ToString("N2") HNL</dd>
+            </div>
+            <div class="ficha-campo ficha-campo-ancho">
+                <dt>Depreciación anual</dt>
+                <dd class="fw-semibold">
+                    @(ultimo.ValorDepreciacionAnual?.ToString("N2") ?? "—") HNL
+                </dd>
+            </div>
+        </dl>
+    </section>
+}
+else if (porEquipo)
+{
+    @* Cada cálculo es una sección más de la ficha, con el mismo formato
+       que las secciones del activo. *@
+    foreach (var registro in Model.Historial.Items)
+    {
+        <section class="ficha-seccion">
+            <h3 class="ficha-seccion-titulo">
+                Cálculo #@registro.Id ·
+                @registro.FechaInicioDepreciacion.ToString("dd/MM/yyyy")
+                –
+                @(registro.FechaFinalDepreciacion?.ToString("dd/MM/yyyy") ?? "—")
+            </h3>
+
+            <dl class="ficha-campos">
+                <div class="ficha-campo">
+                    <dt>Fecha de adquisición</dt>
+                    <dd>@(registro.FechaAdquisicion?.ToString("dd/MM/yyyy") ?? "—")</dd>
+                </div>
+                <div class="ficha-campo">
+                    <dt>Valor de adquisición</dt>
+                    <dd>@registro.ValorAdquisicion.ToString("#,##0.##") HNL</dd>
+                </div>
+                <div class="ficha-campo">
+                    <dt>Valor residual</dt>
+                    <dd>@registro.ValorResidual.ToString("N2") HNL</dd>
+                </div>
+                <div class="ficha-campo">
+                    <dt>Número de compra</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(registro.NumeroCompra) ? "—" : registro.NumeroCompra)</dd>
+                </div>
+                <div class="ficha-campo">
+                    <dt>Proveedor</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(registro.NombreProveedor) ? "—" : registro.NombreProveedor)</dd>
+                </div>
+                <div class="ficha-campo">
+                    <dt>Fecha de inicio de depreciación</dt>
+                    <dd>@registro.FechaInicioDepreciacion.ToString("dd/MM/yyyy")</dd>
+                </div>
+                <div class="ficha-campo">
+                    <dt>Fecha final de depreciación</dt>
+                    <dd>@(registro.FechaFinalDepreciacion?.ToString("dd/MM/yyyy") ?? "—")</dd>
+                </div>
+                <div class="ficha-campo">
+                    <dt>Años de vida útil</dt>
+                    <dd>@registro.AniosVidaUtil años</dd>
+                </div>
+                <div class="ficha-campo">
+                    <dt>Tasa de depreciación</dt>
+                    <dd>@registro.TasaDepreciacion.ToString("0.##") %</dd>
+                </div>
+                <div class="ficha-campo">
+                    <dt>% de residual</dt>
+                    <dd>@registro.PorcentajeResidual.ToString("0.##") %</dd>
+                </div>
+                <div class="ficha-campo">
+                    <dt>Método de depreciación</dt>
+                    <dd>@registro.MetodoDepreciacion</dd>
+                </div>
+                <div class="ficha-campo ficha-campo-ancho">
+                    <dt>Depreciación anual</dt>
+                    <dd class="fw-semibold">
+                        @(registro.ValorDepreciacionAnual?.ToString("N2") ?? "—") HNL
+                    </dd>
+                </div>
+                <div class="ficha-campo">
+                    <dt>Fecha de registro</dt>
+                    <dd>@registro.FechaRegistro.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
+                </div>
+                <div class="ficha-campo">
+                    <dt>Registrado por</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(registro.RegistradoPor) ? "—" : registro.RegistradoPor)</dd>
+                </div>
+            </dl>
+        </section>
+    }
+}
+else
+{
+    @* Reporte general: una sección por activo, con sus datos de
+       identificación y los campos de su cálculo de depreciación. *@
+    foreach (var grupo in Model.Historial.Items.GroupBy(
+        r => r.CodigoActivo,
+        StringComparer.OrdinalIgnoreCase))
+    {
+        <section class="ficha-seccion">
+            <h3 class="ficha-seccion-titulo">
+                @grupo.Key ·
+                @(string.IsNullOrWhiteSpace(grupo.First().DescripcionActivo)
+                    ? "—"
+                    : grupo.First().DescripcionActivo)
+            </h3>
+
+            <dl class="ficha-campos">
+                <div class="ficha-campo">
+                    <dt>Código de inventario</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(grupo.First().CodigoInventarioActivo) ? "—" : grupo.First().CodigoInventarioActivo)</dd>
+                </div>
+                <div class="ficha-campo">
+                    <dt>Modelo</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(grupo.First().ModeloActivo) ? "—" : grupo.First().ModeloActivo)</dd>
+                </div>
+                <div class="ficha-campo">
+                    <dt>Serie</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(grupo.First().SerieActivo) ? "—" : grupo.First().SerieActivo)</dd>
+                </div>
+
+                @foreach (var registro in grupo)
+                {
+                    <div class="ficha-campo">
+                        <dt>Fecha de adquisición</dt>
+                        <dd>@(registro.FechaAdquisicion?.ToString("dd/MM/yyyy") ?? "—")</dd>
+                    </div>
+                    <div class="ficha-campo">
+                        <dt>Valor de adquisición</dt>
+                        <dd>@registro.ValorAdquisicion.ToString("#,##0.##") HNL</dd>
+                    </div>
+                    <div class="ficha-campo">
+                        <dt>Valor residual</dt>
+                        <dd>@registro.ValorResidual.ToString("N2") HNL</dd>
+                    </div>
+                    <div class="ficha-campo">
+                        <dt>Número de compra</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(registro.NumeroCompra) ? "—" : registro.NumeroCompra)</dd>
+                    </div>
+                    <div class="ficha-campo">
+                        <dt>Proveedor</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(registro.NombreProveedor) ? "—" : registro.NombreProveedor)</dd>
+                    </div>
+                    <div class="ficha-campo">
+                        <dt>Fecha de inicio de depreciación</dt>
+                        <dd>@registro.FechaInicioDepreciacion.ToString("dd/MM/yyyy")</dd>
+                    </div>
+                    <div class="ficha-campo">
+                        <dt>Fecha final de depreciación</dt>
+                        <dd>@(registro.FechaFinalDepreciacion?.ToString("dd/MM/yyyy") ?? "—")</dd>
+                    </div>
+                    <div class="ficha-campo">
+                        <dt>Años de vida útil</dt>
+                        <dd>@registro.AniosVidaUtil años</dd>
+                    </div>
+                    <div class="ficha-campo">
+                        <dt>Tasa de depreciación</dt>
+                        <dd>@registro.TasaDepreciacion.ToString("0.##") %</dd>
+                    </div>
+                    <div class="ficha-campo">
+                        <dt>% de residual</dt>
+                        <dd>@registro.PorcentajeResidual.ToString("0.##") %</dd>
+                    </div>
+                    <div class="ficha-campo">
+                        <dt>Método de depreciación</dt>
+                        <dd>@registro.MetodoDepreciacion</dd>
+                    </div>
+                    <div class="ficha-campo ficha-campo-ancho">
+                        <dt>Depreciación anual</dt>
+                        <dd class="fw-semibold">
+                            @(registro.ValorDepreciacionAnual?.ToString("N2") ?? "—") HNL
+                        </dd>
+                    </div>
+                    <div class="ficha-campo">
+                        <dt>Fecha de registro</dt>
+                        <dd>@registro.FechaRegistro.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd>
+                    </div>
+                    <div class="ficha-campo">
+                        <dt>Registrado por</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(registro.RegistradoPor) ? "—" : registro.RegistradoPor)</dd>
+                    </div>
+                }
+            </dl>
+        </section>
+    }
+
+    <section class="ficha-seccion">
+        <h3 class="ficha-seccion-titulo">Resumen</h3>
+        <dl class="ficha-campos">
+            <div class="ficha-campo ficha-campo-ancho">
+                <dt>Total de cálculos</dt>
+                <dd>@Model.Historial.TotalCount</dd>
+            </div>
+        </dl>
+    </section>
+}
+
+<partial name="_PieImpresion" />

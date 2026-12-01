@@ -1,0 +1,128 @@
+@inject IConfiguracionService ConfiguracionService
+@{
+    var configuracion = await ConfiguracionService.ObtenerAsync();
+
+    string? logoSrc = null;
+    if (!string.IsNullOrWhiteSpace(configuracion.LogoPath))
+    {
+        if (configuracion.LogoPath.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+            || configuracion.LogoPath.StartsWith('/'))
+        {
+            logoSrc = configuracion.LogoPath;
+        }
+        else if (!System.IO.Path.IsPathRooted(configuracion.LogoPath))
+        {
+            logoSrc = Url.Content($"~/{configuracion.LogoPath.TrimStart('~', '/')}");
+        }
+    }
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>@ViewData["Title"] · AssetManager</title>
+    <script>
+        // Aplica el tema guardado antes de pintar para evitar el destello blanco.
+        (function () {
+            try {
+                var guardado = localStorage.getItem('am-tema');
+                var tema = guardado === 'oscuro' || guardado === 'claro'
+                    ? guardado
+                    : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro');
+                document.documentElement.setAttribute('data-bs-theme', tema === 'oscuro' ? 'dark' : 'light');
+            } catch (e) { /* almacenamiento no disponible */ }
+        })();
+    </script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="auth-body">
+    <div class="auth-shell">
+        <aside class="auth-brand-panel" aria-label="@configuracion.NombreEmpresa">
+            <div class="auth-brand-top">
+                @if (!string.IsNullOrWhiteSpace(logoSrc))
+                {
+                    <img src="@logoSrc" alt="Logo de @configuracion.NombreEmpresa" class="auth-logo" />
+                }
+                else
+                {
+                    <span class="auth-logo-placeholder" aria-hidden="true">AM</span>
+                }
+                <div class="overflow-hidden">
+                    <p class="auth-company text-truncate" title="@configuracion.NombreEmpresa">@configuracion.NombreEmpresa</p>
+                    <p class="auth-subtitle">Control de activos fijos</p>
+                </div>
+            </div>
+
+            <div class="auth-brand-content">
+                <h1 class="auth-brand-title">Sus activos fijos, bajo control de principio a fin</h1>
+                <p class="auth-brand-text">
+                    Inventario, depreciación, mantenimiento y auditoría en una sola plataforma,
+                    pensada para trabajar en la red local de su organización.
+                </p>
+                <ul class="auth-brand-features">
+                    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Catálogo e inventario con ficha y código de barras</li>
+                    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Depreciación y reportes con un solo clic</li>
+                    <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Roles, permisos y trazabilidad de cada cambio</li>
+                </ul>
+            </div>
+
+            <p class="auth-brand-footer">&copy; @DateTime.Now.Year @configuracion.NombreEmpresa · AssetManager</p>
+        </aside>
+
+        <main class="auth-form-panel">
+            <div class="auth-form-toolbar">
+                <button type="button" class="btn btn-icon btn-outline-secondary"
+                        data-theme-toggle aria-pressed="false"
+                        aria-label="Cambiar a tema oscuro" title="Cambiar a tema oscuro">
+                    <i class="bi bi-sun" aria-hidden="true"></i>
+                    <i class="bi bi-moon-stars" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="auth-form-wrap">
+                <div class="auth-brand-compact">
+                    @if (!string.IsNullOrWhiteSpace(logoSrc))
+                    {
+                        <img src="@logoSrc" alt="Logo de @configuracion.NombreEmpresa" class="auth-logo" />
+                    }
+                    else
+                    {
+                        <span class="auth-logo-placeholder" aria-hidden="true">AM</span>
+                    }
+                    <div class="overflow-hidden">
+                        <div class="fw-bold text-truncate" title="@configuracion.NombreEmpresa">@configuracion.NombreEmpresa</div>
+                        <div class="text-muted small">Control de activos fijos</div>
+                    </div>
+                </div>
+
+                <div class="auth-card card">
+                    <div class="card-body">
+                        @if (TempData["Exito"] is string mensajeExito)
+                        {
+                            <div class="alert alert-success" role="alert">@mensajeExito</div>
+                        }
+
+                        @if (TempData["Error"] is string mensajeError)
+                        {
+                            <div class="alert alert-danger" role="alert">@mensajeError</div>
+                        }
+
+                        @RenderBody()
+                    </div>
+                </div>
+
+                <p class="auth-footer">&copy; @DateTime.Now.Year @configuracion.NombreEmpresa · AssetManager</p>
+            </div>
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

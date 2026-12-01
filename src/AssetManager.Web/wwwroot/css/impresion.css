@@ -1,0 +1,204 @@
+/* ------------------------------------------------------------------ */
+/* Hojas imprimibles: ficha de activo y reportes de depreciación.      */
+/* Se carga desde _Layout.cshtml (ficha) y _LayoutImpresion.cshtml     */
+/* (reportes). Los estilos van fuera de @media print para que las      */
+/* hojas también se vean en pantalla antes de imprimir.                */
+/* ------------------------------------------------------------------ */
+
+.ficha-empresa {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 2px solid #000;
+  break-after: avoid;
+}
+
+.ficha-logo {
+  flex: 0 0 auto;
+  width: 3.4rem;
+  height: 3.4rem;
+  object-fit: contain;
+}
+
+.ficha-empresa-texto {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ficha-empresa-nombre {
+  margin: 0;
+  color: #000;
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+}
+
+.ficha-empresa-datos {
+  margin: 0.1rem 0 0;
+  font-size: 0.72rem;
+  color: #495057;
+}
+
+.ficha-empresa-datos span + span::before {
+  content: " · ";
+}
+
+.ficha-empresa-titulo {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.ficha-titulo {
+  margin: 0;
+  color: #000;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ficha-fecha {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #495057;
+}
+
+.ficha-seccion {
+  margin-bottom: 0.7rem;
+  break-inside: avoid;
+}
+
+.ficha-seccion-titulo {
+  margin: 0 0 0.35rem;
+  padding-bottom: 0.15rem;
+  color: #000;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-bottom: 1px solid #adb5bd;
+  break-after: avoid;
+}
+
+.ficha-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+}
+
+.ficha-campo {
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.1rem 0;
+  border-bottom: 1px dotted #dee2e6;
+  break-inside: avoid;
+}
+
+.ficha-campo-ancho {
+  grid-column: 1 / -1;
+}
+
+.ficha-campo dt {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #495057;
+}
+
+.ficha-campo dd {
+  margin: 0;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.ficha-imagenes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ficha-imagen {
+  max-height: 6.5rem;
+  max-width: 9rem;
+  object-fit: contain;
+  border: 1px solid #adb5bd;
+}
+
+.ficha-imagenes-vacio {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #495057;
+  font-style: italic;
+}
+
+.ficha-barra {
+  text-align: center;
+}
+
+.ficha-barra img {
+  max-height: 3rem;
+}
+
+.ficha-barra-vacio {
+  font-size: 0.8rem;
+  color: #495057;
+  font-style: italic;
+}
+
+.ficha-barra-texto {
+  font-family: var(--bs-font-monospace, monospace);
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  margin-top: 0.15rem;
+}
+
+.ficha-pie {
+  margin-top: 1.25rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #adb5bd;
+  break-inside: avoid;
+}
+
+.ficha-pie-fecha,
+.ficha-pie-usuario {
+  margin: 0 0 0.15rem;
+  font-size: 0.76rem;
+  color: #495057;
+}
+
+.ficha-firmas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+}
+
+.ficha-firma {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+}
+
+.ficha-firma-linea {
+  width: 100%;
+  border-top: 1px solid #000;
+}
+
+.ficha-firma-etiqueta {
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

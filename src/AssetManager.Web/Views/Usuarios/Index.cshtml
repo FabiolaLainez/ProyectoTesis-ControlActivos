@@ -1,0 +1,163 @@
+@model UsuariosIndexViewModel
+@inject IPermisoService PermisoService
+@{
+    ViewData["Title"] = "Usuarios";
+    var usuarioActualId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var esAdministrador = User.IsInRole(RolesSistema.Administrador);
+    var puedeCrear = esAdministrador
+        && usuarioActualId is not null
+        && await PermisoService.TienePermisoAsync(usuarioActualId, PermisosSistema.UsuariosCrear);
+    var puedeEditar = esAdministrador
+        && usuarioActualId is not null
+        && await PermisoService.TienePermisoAsync(usuarioActualId, PermisosSistema.UsuariosEditar);
+
+    var filtros = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["pageSize"] = Model.Filtro.PageSize.ToString()
+    };
+
+    if (!string.IsNullOrWhiteSpace(Model.Filtro.Busqueda))
+    {
+        filtros["busqueda"] = Model.Filtro.Busqueda;
+    }
+
+    if (Model.Filtro.Activo.HasValue)
+    {
+        filtros["activo"] = Model.Filtro.Activo.Value ? "true" : "false";
+    }
+
+    var paginacion = new PaginacionViewModel
+    {
+        Page = Model.Resultado.Page,
+        PageSize = Model.Resultado.PageSize,
+        TotalCount = Model.Resultado.TotalCount,
+        Controller = "Usuarios",
+        Action = "Index",
+        Filtros = filtros
+    };
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 mb-1">Usuarios</h1>
+        <p class="text-muted mb-0">Administración de cuentas, estado y roles.</p>
+    </div>
+    @if (puedeCrear)
+    {
+        <a asp-action="Crear" class="btn btn-primary">Nuevo usuario</a>
+    }
+</div>
+
+<div class="card filtros-card mb-3">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end">
+            <div class="col-12 col-md-5">
+                <label for="busqueda" class="form-label">Buscar</label>
+                <input id="busqueda" name="Busqueda" value="@Model.Filtro.Busqueda" class="form-control" placeholder="Nombre o correo electrónico" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="activo" class="form-label">Estado</label>
+                <select id="activo" name="Activo" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="true" selected="@(Model.Filtro.Activo == true)">Activos</option>
+                    <option value="false" selected="@(Model.Filtro.Activo == false)">Inactivos</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="pageSize" class="form-label">Registros</label>
+                <select id="pageSize" name="PageSize" class="form-select">
+                    <option value="10" selected="@(Model.Filtro.PageSize == 10)">10</option>
+                    <option value="20" selected="@(Model.Filtro.PageSize == 20)">20</option>
+                    <option value="50" selected="@(Model.Filtro.PageSize == 50)">50</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Limpiar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Correo</th>
+                    <th scope="col">Roles</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Último acceso</th>
+                    <th scope="col" class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Resultado.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No se encontraron usuarios.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var usuario in Model.Resultado.Items)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-action="Detalle" asp-route-id="@usuario.Id" class="fw-semibold text-decoration-none">
+                                    @usuario.NombreCompleto
+                                </a>
+                            </td>
+                            <td>@usuario.Email</td>
+                            <td>
+                                @if (usuario.Roles.Count == 0)
+                                {
+                                    <span class="text-muted small">Sin rol</span>
+                                }
+                                else
+                                {
+                                    foreach (var rol in usuario.Roles)
+                                    {
+                                        <span class="badge text-bg-light border me-1">@rol</span>
+                                    }
+                                }
+                            </td>
+                            <td>
+                                <span class="badge @(usuario.Activo ? "text-bg-success" : "text-bg-secondary")">
+                                    @(usuario.Activo ? "Activo" : "Inactivo")
+                                </span>
+                            </td>
+                            <td class="text-muted small">@Formato.FechaHora(usuario.UltimoAcceso)</td>
+                            <td class="text-end">
+                                <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                                    <a asp-action="Detalle" asp-route-id="@usuario.Id" class="btn btn-sm btn-outline-secondary">Detalle</a>
+
+                                    @if (puedeEditar)
+                                    {
+                                        <a asp-action="Editar" asp-route-id="@usuario.Id" class="btn btn-sm btn-outline-primary">Editar</a>
+
+                                        @if (!string.Equals(usuario.Id, usuarioActualId, StringComparison.Ordinal))
+                                        {
+                                            <form asp-action="CambiarEstado" method="post" class="d-inline">
+                                                <input type="hidden" name="id" value="@usuario.Id" />
+                                                <input type="hidden" name="activo" value="@((!usuario.Activo).ToString().ToLowerInvariant())" />
+                                                <button type="submit"
+                                                        class="btn btn-sm @(usuario.Activo ? "btn-outline-danger" : "btn-outline-success")"
+                                                        data-confirm="@(usuario.Activo ? "¿Desactivar este usuario?" : "¿Activar este usuario?")">
+                                                    @(usuario.Activo ? "Desactivar" : "Activar")
+                                                </button>
+                                            </form>
+                                        }
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<partial name="_Paginacion" model="paginacion" />

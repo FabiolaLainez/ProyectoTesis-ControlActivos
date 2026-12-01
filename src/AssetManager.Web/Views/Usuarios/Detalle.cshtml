@@ -1,0 +1,125 @@
+@model UsuarioDetalleDto
+@inject IPermisoService PermisoService
+@{
+    ViewData["Title"] = "Detalle de usuario";
+    var usuarioActualId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var puedeEditar = usuarioActualId is not null
+        && User.IsInRole(RolesSistema.Administrador)
+        && await PermisoService.TienePermisoAsync(usuarioActualId, PermisosSistema.UsuariosEditar);
+    var esUsuarioActual = string.Equals(Model.Id, usuarioActualId, StringComparison.Ordinal);
+    var iniciales = string.Concat(
+        Model.NombreCompleto
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(parte => char.ToUpperInvariant(parte[0])));
+}
+
+<div class="page-header">
+    <div class="d-flex align-items-center gap-3">
+        <span class="perfil-avatar" aria-hidden="true">@iniciales</span>
+        <div>
+            <h1 class="h3 mb-1">@Model.NombreCompleto</h1>
+            <p class="text-muted mb-0">@Model.Email</p>
+        </div>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header">Datos de la cuenta</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Estado</dt>
+                    <dd class="col-sm-8">
+                        <span class="badge @(Model.Activo ? "text-bg-success" : "text-bg-secondary")">
+                            @(Model.Activo ? "Activo" : "Inactivo")
+                        </span>
+                        @if (Model.Bloqueado)
+                        {
+                            <span class="badge text-bg-danger ms-1">Bloqueado por intentos fallidos</span>
+                        }
+                        @if (Model.DesactivadoPorInactividad)
+                        {
+                            <span class="badge text-bg-warning ms-1">Desactivada por inactividad</span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-4">Rol</dt>
+                    <dd class="col-sm-8">
+                        @if (Model.Roles.Count == 0)
+                        {
+                            <span class="text-muted">Sin rol asignado</span>
+                        }
+                        else
+                        {
+                            foreach (var rol in Model.Roles)
+                            {
+                                <span class="badge text-bg-light border me-1">@rol</span>
+                            }
+                        }
+                    </dd>
+
+                    <dt class="col-sm-4">Fecha de creación</dt>
+                    <dd class="col-sm-8">@Formato.Fecha(Model.FechaCreacion)</dd>
+
+                    <dt class="col-sm-4">Último acceso</dt>
+                    <dd class="col-sm-8">@Formato.FechaHora(Model.UltimoAcceso)</dd>
+
+                    <dt class="col-sm-4">Cambio de contraseña</dt>
+                    <dd class="col-sm-8 mb-0">
+                        @if (!Model.DebeCambiarPassword)
+                        {
+                            <span>Sin pendientes</span>
+                        }
+                        else if (Model.UltimoAcceso is null)
+                        {
+                            <span>Pendiente: el usuario debe crear su contraseña en «Primer acceso»</span>
+                        }
+                        else
+                        {
+                            <span>Pendiente en el próximo acceso</span>
+                        }
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    @if (puedeEditar)
+    {
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header">Acciones</div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a asp-action="Editar" asp-route-id="@Model.Id" class="btn btn-outline-primary">Editar datos y rol</a>
+                        <a asp-action="ResetPassword" asp-route-id="@Model.Id" class="btn btn-outline-warning">Restablecer contraseña</a>
+
+                        @if (Model.Bloqueado)
+                        {
+                            <form asp-action="Desbloquear" method="post">
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <button type="submit" class="btn btn-outline-success w-100">Desbloquear cuenta</button>
+                            </form>
+                        }
+
+                        @if (!esUsuarioActual)
+                        {
+                            <form asp-action="CambiarEstado" method="post">
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="activo" value="@((!Model.Activo).ToString().ToLowerInvariant())" />
+                                <button type="submit"
+                                        class="btn w-100 @(Model.Activo ? "btn-outline-danger" : "btn-outline-success")"
+                                        data-confirm="@(Model.Activo ? "¿Desactivar este usuario?" : "¿Activar este usuario?")">
+                                    @(Model.Activo ? "Desactivar usuario" : "Activar usuario")
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AssetManager.Application/AssetManager.Application.csproj" />
+    <Project Path="src/AssetManager.Domain/AssetManager.Domain.csproj" />
+    <Project Path="src/AssetManager.Infrastructure/AssetManager.Infrastructure.csproj" />
+    <Project Path="src/AssetManager.Web/AssetManager.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AssetManager.IntegrationTests/AssetManager.IntegrationTests.csproj" />
+    <Project Path="tests/AssetManager.UnitTests/AssetManager.UnitTests.csproj" />
+  </Folder>
+</Solution>

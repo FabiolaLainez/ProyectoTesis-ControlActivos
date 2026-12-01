@@ -1,0 +1,37 @@
+@model ReactivarCuentaDto
+@{
+    Layout = "_LayoutAuth";
+    ViewData["Title"] = "Código de reactivación";
+}
+
+<h2 class="h4 mb-1">Código de reactivación</h2>
+<p class="text-muted mb-4">
+    Ingrese el código de 6 dígitos enviado a <strong>@Model.Email</strong>.
+</p>
+
+<form asp-controller="Account" asp-action="ValidarReactivacion" method="post" novalidate>
+    <input type="hidden" asp-for="Email" />
+
+    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+    <div class="mb-4">
+        <label asp-for="Codigo" class="form-label"></label>
+        <input asp-for="Codigo" class="form-control form-control-lg text-center"
+               inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+               autocomplete="one-time-code" autofocus placeholder="000000" />
+        <span asp-validation-for="Codigo" class="text-danger small"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary w-100">Reactivar cuenta</button>
+</form>
+
+<div class="d-flex justify-content-between mt-4">
+    <a asp-controller="Account" asp-action="ReactivarCuenta" asp-route-email="@Model.Email" class="small">
+        Solicitar otro código
+    </a>
+    <a asp-controller="Account" asp-action="Login" class="small">Volver al inicio de sesión</a>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

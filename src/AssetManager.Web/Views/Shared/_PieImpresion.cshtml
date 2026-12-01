@@ -1,0 +1,27 @@
+@*
+    Pie de las hojas imprimibles: fecha de impresión, usuario y las
+    tres líneas de firma (Elaborado por / Revisado por / Vo.Bo.).
+*@
+<footer class="ficha-pie">
+    <p class="ficha-pie-fecha">
+        Fecha de impresión: <span id="fichaFechaPie">@DateTime.Now.ToString("dd/MM/yyyy HH:mm")</span>
+    </p>
+    @if (!string.IsNullOrWhiteSpace(User.Identity?.Name))
+    {
+        <p class="ficha-pie-usuario">Impreso por @User.Identity.Name</p>
+    }
+    <div class="ficha-firmas">
+        <div class="ficha-firma">
+            <span class="ficha-firma-linea"></span>
+            <span class="ficha-firma-etiqueta">Elaborado por</span>
+        </div>
+        <div class="ficha-firma">
+            <span class="ficha-firma-linea"></span>
+            <span class="ficha-firma-etiqueta">Revisado por</span>
+        </div>
+        <div class="ficha-firma">
+            <span class="ficha-firma-linea"></span>
+            <span class="ficha-firma-etiqueta">Vo.Bo.</span>
+        </div>
+    </div>
+</footer>

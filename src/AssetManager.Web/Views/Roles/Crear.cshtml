@@ -1,0 +1,18 @@
+@model RolFormViewModel
+@{
+    ViewData["Title"] = "Nuevo rol";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 mb-1">Nuevo rol</h1>
+        <p class="text-muted mb-0">Cree un rol y seleccione sus permisos.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+</div>
+
+<partial name="_FormRol" model="Model" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

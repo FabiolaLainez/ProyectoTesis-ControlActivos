@@ -1,0 +1,18 @@
+@model RolFormViewModel
+@{
+    ViewData["Title"] = "Editar rol";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 mb-1">Editar rol</h1>
+        <p class="text-muted mb-0">Actualice los datos y permisos del rol.</p>
+    </div>
+    <a asp-action="Detalle" asp-route-id="@Model.Rol.Id" class="btn btn-outline-secondary">Volver al detalle</a>
+</div>
+
+<partial name="_FormRol" model="Model" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

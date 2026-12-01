@@ -1,0 +1,80 @@
+@model RolDetalleDto
+@inject IPermisoService PermisoService
+@{
+    ViewData["Title"] = "Detalle de rol";
+    var usuarioActualId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var puedeEditar = usuarioActualId is not null
+        && await PermisoService.TienePermisoAsync(usuarioActualId, PermisosSistema.RolesEditar);
+    var grupos = Model.Permisos
+        .GroupBy(clave => clave.Split('.')[0])
+        .OrderBy(grupo => grupo.Key);
+}
+
+<div class="page-header">
+    <div class="d-flex align-items-center gap-3">
+        <span class="perfil-icono" aria-hidden="true"><i class="bi bi-person-badge"></i></span>
+        <div>
+            <h1 class="h3 mb-1">@Model.Nombre</h1>
+            <p class="text-muted mb-0">@(Model.Descripcion ?? "Sin descripción")</p>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+        @if (puedeEditar)
+        {
+            <a asp-action="Editar" asp-route-id="@Model.Id" class="btn btn-primary">Editar rol</a>
+        }
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header">Permisos asignados (@Model.Permisos.Count)</div>
+            <div class="card-body">
+
+                @if (Model.Permisos.Count == 0)
+                {
+                    <p class="text-muted mb-0">Este rol no tiene permisos asignados.</p>
+                }
+                else
+                {
+                    <div class="d-grid gap-3">
+                        @foreach (var grupo in grupos)
+                        {
+                            <div>
+                                <div class="fw-semibold mb-1">@grupo.Key</div>
+                                @foreach (var permiso in grupo.OrderBy(clave => clave, StringComparer.Ordinal))
+                                {
+                                    <span class="badge text-bg-light border me-1 mb-1">@permiso</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">Usuarios con este rol (@Model.Usuarios.Count)</div>
+            <div class="card-body">
+
+                @if (Model.Usuarios.Count == 0)
+                {
+                    <p class="text-muted mb-0">Ningún usuario tiene este rol.</p>
+                }
+                else
+                {
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var usuario in Model.Usuarios)
+                        {
+                            <li class="border-bottom py-2">@usuario</li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>

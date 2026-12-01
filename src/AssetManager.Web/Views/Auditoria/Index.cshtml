@@ -1,0 +1,222 @@
+@model AuditoriaIndexViewModel
+@{
+    ViewData["Title"] = "Auditoría";
+
+    string ColorAccion(string accion) => accion switch
+    {
+        AccionesAuditoria.Crear => "text-bg-success",
+        AccionesAuditoria.Editar => "text-bg-primary",
+        AccionesAuditoria.Eliminar => "text-bg-danger",
+        AccionesAuditoria.Login => "text-bg-info",
+        AccionesAuditoria.Logout => "text-bg-secondary",
+        AccionesAuditoria.LoginFallido => "text-bg-warning",
+        _ => "text-bg-light border"
+    };
+
+    var filtros = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["pageSize"] = Model.Filtro.PageSize.ToString()
+    };
+
+    if (!string.IsNullOrWhiteSpace(Model.Filtro.Usuario))
+    {
+        filtros["usuario"] = Model.Filtro.Usuario;
+    }
+
+    if (!string.IsNullOrWhiteSpace(Model.Filtro.Entidad))
+    {
+        filtros["entidad"] = Model.Filtro.Entidad;
+    }
+
+    if (!string.IsNullOrWhiteSpace(Model.Filtro.Accion))
+    {
+        filtros["accion"] = Model.Filtro.Accion;
+    }
+
+    if (Model.Filtro.Desde.HasValue)
+    {
+        filtros["desde"] = Model.Filtro.Desde.Value.ToString("yyyy-MM-dd");
+    }
+
+    if (Model.Filtro.Hasta.HasValue)
+    {
+        filtros["hasta"] = Model.Filtro.Hasta.Value.ToString("yyyy-MM-dd");
+    }
+
+    var paginacion = new PaginacionViewModel
+    {
+        Page = Model.Resultado.Page,
+        PageSize = Model.Resultado.PageSize,
+        TotalCount = Model.Resultado.TotalCount,
+        Controller = "Auditoria",
+        Action = "Index",
+        Filtros = filtros
+    };
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 mb-1">Auditoría</h1>
+        <p class="text-muted mb-0">Bitácora de accesos y cambios registrados por el sistema.</p>
+    </div>
+</div>
+
+<div class="card filtros-card mb-3">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end">
+            <div class="col-6 col-lg-2">
+                <label for="usuario" class="form-label">Usuario</label>
+                <select id="usuario" name="Usuario" class="form-select">
+                    <option value="">Todos</option>
+                    @foreach (var usuario in Model.Opciones.Usuarios)
+                    {
+                        <option value="@usuario" selected="@(string.Equals(Model.Filtro.Usuario, usuario, StringComparison.Ordinal))">@usuario</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <label for="entidad" class="form-label">Entidad</label>
+                <select id="entidad" name="Entidad" class="form-select">
+                    <option value="">Todas</option>
+                    @foreach (var entidad in Model.Opciones.Entidades)
+                    {
+                        <option value="@entidad" selected="@(string.Equals(Model.Filtro.Entidad, entidad, StringComparison.Ordinal))">@entidad</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <label for="accion" class="form-label">Acción</label>
+                <select id="accion" name="Accion" class="form-select">
+                    <option value="">Todas</option>
+                    @foreach (var accion in Model.Opciones.Acciones)
+                    {
+                        <option value="@accion" selected="@(string.Equals(Model.Filtro.Accion, accion, StringComparison.OrdinalIgnoreCase))">@accion</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <label for="desde" class="form-label">Desde</label>
+                <input id="desde" type="date" name="Desde" value="@Model.Filtro.Desde?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <label for="hasta" class="form-label">Hasta</label>
+                <input id="hasta" type="date" name="Hasta" value="@Model.Filtro.Hasta?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <label for="pageSize" class="form-label">Registros</label>
+                <select id="pageSize" name="PageSize" class="form-select">
+                    <option value="20" selected="@(Model.Filtro.PageSize == 20)">20</option>
+                    <option value="50" selected="@(Model.Filtro.PageSize == 50)">50</option>
+                    <option value="100" selected="@(Model.Filtro.PageSize == 100)">100</option>
+                </select>
+            </div>
+
+            <div class="col-12 d-flex gap-2 mt-2">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Limpiar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Usuario</th>
+                    <th scope="col">Acción</th>
+                    <th scope="col">Entidad</th>
+                    <th scope="col">Entidad ID</th>
+                    <th scope="col">IP</th>
+                    <th scope="col" class="text-end">Detalle</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Resultado.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No se encontraron registros de auditoría.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var registro in Model.Resultado.Items)
+                    {
+                        var idDetalle = $"detalle_{registro.Id}";
+                        <tr>
+                            <td class="text-nowrap small">@Formato.FechaHora(registro.Fecha)</td>
+                            <td>
+                                <div>@registro.UsuarioNombre</div>
+                                @if (!string.IsNullOrWhiteSpace(registro.UsuarioId))
+                                {
+                                    <div class="text-muted small text-truncate" style="max-width: 14rem;">@registro.UsuarioId</div>
+                                }
+                            </td>
+                            <td><span class="badge @ColorAccion(registro.Accion)">@registro.Accion</span></td>
+                            <td>@registro.Entidad</td>
+                            <td class="text-muted small">@(registro.EntidadId ?? "—")</td>
+                            <td class="text-muted small">@(string.IsNullOrWhiteSpace(registro.Ip) ? "—" : registro.Ip)</td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-outline-secondary"
+                                        type="button"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#@idDetalle"
+                                        aria-expanded="false"
+                                        aria-controls="@idDetalle">
+                                    Ver
+                                </button>
+                            </td>
+                        </tr>
+                        <tr class="audit-detail-row">
+                            <td colspan="7" class="p-0 border-0">
+                                <div class="collapse" id="@idDetalle">
+                                    <div class="p-3 bg-light border-bottom">
+                                        @if (!string.IsNullOrWhiteSpace(registro.Notas))
+                                        {
+                                            <p class="mb-3"><span class="fw-semibold">Notas:</span> @registro.Notas</p>
+                                        }
+
+                                        <div class="row g-3">
+                                            <div class="col-lg-6">
+                                                <div class="fw-semibold mb-1">Antes</div>
+                                                @if (string.IsNullOrWhiteSpace(registro.DatosAntesLegible))
+                                                {
+                                                    <p class="text-muted small mb-0">Sin datos previos.</p>
+                                                }
+                                                else
+                                                {
+                                                    <pre class="audit-json mb-0">@registro.DatosAntesLegible</pre>
+                                                }
+                                            </div>
+
+                                            <div class="col-lg-6">
+                                                <div class="fw-semibold mb-1">Después</div>
+                                                @if (string.IsNullOrWhiteSpace(registro.DatosDespuesLegible))
+                                                {
+                                                    <p class="text-muted small mb-0">Sin datos posteriores.</p>
+                                                }
+                                                else
+                                                {
+                                                    <pre class="audit-json mb-0">@registro.DatosDespuesLegible</pre>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<partial name="_Paginacion" model="paginacion" />

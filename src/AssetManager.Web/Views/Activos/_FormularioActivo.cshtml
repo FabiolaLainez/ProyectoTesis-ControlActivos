@@ -1,0 +1,413 @@
+@model ActivoFormViewModel
+@{
+    var titulo = Model.EsEdicion ? "Editar activo" : "Nuevo activo";
+    var subtitulo = Model.EsEdicion
+        ? "Actualice los datos del activo seleccionado."
+        : "Registre los datos del activo. Los campos con * son obligatorios.";
+}
+
+<form id="formActivo"
+      asp-action="@(Model.EsEdicion ? "Editar" : "Crear")"
+      asp-route-codigo="@Model.Activo.Codigo"
+      method="post"
+      enctype="multipart/form-data"
+      novalidate>
+
+    <div class="page-header">
+        <div>
+            <h1 class="h3 mb-1">@titulo</h1>
+            <p class="text-muted mb-0">@subtitulo</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 no-print">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <button type="button" id="btnImprimir" class="btn btn-outline-secondary">Imprimir</button>
+            <a asp-action="Manuales" class="btn btn-outline-secondary" target="_blank" rel="noopener">Manuales</a>
+            <a asp-action="Index" id="btnSalir" class="btn btn-outline-secondary">Salir</a>
+        </div>
+    </div>
+
+    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+    <div class="card mb-3">
+        <div class="card-header">Identificación</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Activo.Codigo" class="form-label">Código <span class="text-danger">*</span></label>
+                    <input asp-for="Activo.Codigo" class="form-control" maxlength="50" readonly />
+                    <span asp-validation-for="Activo.Codigo" class="text-danger small"></span>
+                    <div class="form-text">Se genera automáticamente como número consecutivo.</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Activo.CodigoInventario" class="form-label">Código de inventario <span class="text-danger">*</span></label>
+                    <input asp-for="Activo.CodigoInventario" class="form-control font-monospace" maxlength="20"
+                           readonly />
+                    <span asp-validation-for="Activo.CodigoInventario" class="text-danger small"></span>
+                    <div class="form-text">Se forma con el código y ceros a la izquierda (5 dígitos); se usa para el código de barras.</div>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="Activo.DescripcionEquipo" class="form-label">Descripción del equipo <span class="text-danger">*</span></label>
+                    <input asp-for="Activo.DescripcionEquipo" class="form-control" maxlength="200" />
+                    <span asp-validation-for="Activo.DescripcionEquipo" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Activo.Unidad" class="form-label"></label>
+                    <input asp-for="Activo.Unidad" class="form-control" maxlength="50" />
+                    <span asp-validation-for="Activo.Unidad" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Activo.Ubicacion" class="form-label">Ubicación <span class="text-danger">*</span></label>
+                    <input asp-for="Activo.Ubicacion" class="form-control" maxlength="150" />
+                    <span asp-validation-for="Activo.Ubicacion" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Activo.Modelo" class="form-label"></label>
+                    <input asp-for="Activo.Modelo" class="form-control" maxlength="100" />
+                    <span asp-validation-for="Activo.Modelo" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Activo.Serie" class="form-label"></label>
+                    <input asp-for="Activo.Serie" class="form-control" maxlength="100" />
+                    <span asp-validation-for="Activo.Serie" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">Clasificación</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6 col-lg-4">
+                    <label asp-for="Activo.CentroCostosDepartamento" class="form-label">Centro de costos / Departamento <span class="text-danger">*</span></label>
+                    <select asp-for="Activo.CentroCostosDepartamento" class="form-select">
+                        <option value="">Seleccione…</option>
+                        @foreach (var opcion in Model.CentrosCostos)
+                        {
+                            <option value="@opcion">@opcion</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Activo.CentroCostosDepartamento" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <label asp-for="Activo.Linea" class="form-label">Línea <span class="text-danger">*</span></label>
+                    <select asp-for="Activo.Linea" class="form-select">
+                        <option value="">Seleccione…</option>
+                        @foreach (var opcion in Model.Lineas)
+                        {
+                            <option value="@opcion">@opcion</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Activo.Linea" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <label asp-for="Activo.Tipo" class="form-label">Tipo <span class="text-danger">*</span></label>
+                    <select asp-for="Activo.Tipo" class="form-select">
+                        <option value="">Seleccione…</option>
+                        @foreach (var opcion in Model.Tipos)
+                        {
+                            <option value="@opcion">@opcion</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Activo.Tipo" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <label asp-for="Activo.Marca" class="form-label">Marca <span class="text-danger">*</span></label>
+                    <select asp-for="Activo.Marca" class="form-select">
+                        <option value="">Seleccione…</option>
+                        @foreach (var opcion in Model.Marcas)
+                        {
+                            <option value="@opcion">@opcion</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Activo.Marca" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <label asp-for="Activo.Estado" class="form-label">Estado <span class="text-danger">*</span></label>
+                    <select asp-for="Activo.Estado" class="form-select">
+                        <option value="">Seleccione…</option>
+                        @foreach (var opcion in Model.Estados)
+                        {
+                            <option value="@opcion">@opcion</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Activo.Estado" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <label asp-for="Activo.Responsable" class="form-label">Responsable <span class="text-danger">*</span></label>
+                    <select asp-for="Activo.Responsable" class="form-select">
+                        <option value="">Seleccione…</option>
+                        @foreach (var opcion in Model.Responsables)
+                        {
+                            <option value="@opcion">@opcion</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Activo.Responsable" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">Factura</div>
+        <div class="card-body">
+            <p class="text-muted small">Los campos de la factura son opcionales.</p>
+
+            <div class="row g-3">
+                <div class="col-md-6 col-lg-4">
+                    <label asp-for="Activo.NumeroFactura" class="form-label">Número de factura</label>
+                    <input asp-for="Activo.NumeroFactura" class="form-control" maxlength="50" />
+                    <span asp-validation-for="Activo.NumeroFactura" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <label asp-for="Activo.FechaFactura" class="form-label">Fecha de factura</label>
+                    <input asp-for="Activo.FechaFactura" type="date" class="form-control" />
+                    <span asp-validation-for="Activo.FechaFactura" class="text-danger small"></span>
+                    <div class="form-text">No puede ser posterior a hoy.</div>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <label asp-for="Activo.NombreProveedor" class="form-label">Nombre del proveedor</label>
+                    <select asp-for="Activo.NombreProveedor" class="form-select">
+                        <option value="">Sin proveedor</option>
+                        @foreach (var opcion in Model.Proveedores)
+                        {
+                            <option value="@opcion">@opcion</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Activo.NombreProveedor" class="text-danger small"></span>
+                    <div class="form-text">Seleccione el proveedor del catálogo.</div>
+                </div>
+            </div>
+
+            <div class="row g-3 mt-1">
+                <div class="col-md-6 col-lg-4">
+                    <label asp-for="FacturaPdf" class="form-label">Factura (PDF)</label>
+                    <input asp-for="FacturaPdf" type="file" class="form-control"
+                           accept=".pdf,application/pdf" />
+                    <span asp-validation-for="FacturaPdf" class="text-danger small"></span>
+
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" id="QuitarFactura" />
+                        <label class="form-check-label" for="QuitarFactura">Quitar</label>
+                    </div>
+                    <div class="form-text">Marque para vaciar el PDF que acaba de elegir.</div>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.Activo.FacturaPdfPath))
+                    {
+                        <div class="mt-3 d-flex flex-wrap align-items-center gap-3">
+                            <a asp-action="Factura" asp-route-ruta="@Model.Activo.FacturaPdfPath"
+                               target="_blank" rel="noopener"
+                               class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>Abrir factura actual
+                            </a>
+                            <div class="form-check">
+                                <input asp-for="FacturaPdfQuitar" class="form-check-input" />
+                                <label asp-for="FacturaPdfQuitar" class="form-check-label">Quitar</label>
+                            </div>
+                        </div>
+                        <div class="form-text">La casilla de la factura guardada se aplica al guardar.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">Imágenes</div>
+        <div class="card-body">
+            @if (Model.EsEdicion && Model.ImagenesExistentes.Count > 0)
+            {
+                <div class="mb-3">
+                    <span class="form-label">Imágenes actuales</span>
+                    <div id="imagenesActuales" class="d-flex flex-wrap gap-3">
+                        @for (var indice = 0; indice < Model.ImagenesExistentes.Count; indice++)
+                        {
+                            var ruta = Model.ImagenesExistentes[indice];
+                            <div class="text-center">
+                                <img src="@Url.Action("Imagen", "Activos", new { ruta })"
+                                     alt="Imagen del activo"
+                                     class="rounded border d-block mx-auto"
+                                     style="max-height: 90px;" />
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input" type="checkbox"
+                                           name="ImagenesQuitar" value="@ruta"
+                                           id="ImagenesQuitar_@indice" />
+                                    <label class="form-check-label small"
+                                           for="ImagenesQuitar_@indice">Quitar</label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="form-text">
+                        Marque «Quitar» en las imágenes que desee eliminar al guardar.
+                        Las que suba se agregan a las que conserve (máximo 5 en total).
+                    </div>
+                </div>
+            }
+
+            <div class="row g-3 align-items-start">
+                <div class="col-12 no-print">
+                    <label for="Imagenes" class="form-label">
+                        Imágenes
+                        @if (!Model.EsEdicion)
+                        {
+                            <span class="text-danger">*</span>
+                        }
+                    </label>
+                    <input id="Imagenes" name="Imagenes" type="file" class="form-control"
+                           accept=".png,.jpg,.jpeg,.webp" multiple />
+                    <span asp-validation-for="Imagenes" class="text-danger small"></span>
+                    <div class="form-text">
+                        Hasta 5 imágenes, PNG/JPG/WEBP, máximo 5 MB por imagen. La primera será la principal.
+                        @(Model.EsEdicion ? "Al editar son opcionales." : string.Empty)
+                    </div>
+                    <div id="imagenError" class="text-danger small mt-2"></div>
+
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" id="QuitarImagenes" />
+                        <label class="form-check-label" for="QuitarImagenes">Quitar</label>
+                    </div>
+                    <div class="form-text">Marque para vaciar las imágenes que acaba de elegir.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3 barcode-card">
+        <div class="card-header">Código de barras</div>
+        <div class="card-body text-center">
+            <div id="codigoBarraContenedor" class="barcode-preview"
+                 data-url="@Url.Action("CodigoBarra", "Activos")">
+                <img id="codigoBarraImagen" alt="Código de barras Code 128" hidden />
+                <div id="codigoBarraVacio" class="text-muted small">
+                    El código de barras se genera automáticamente desde el código de inventario.
+                </div>
+            </div>
+            <div id="codigoBarraTexto" class="font-monospace small mt-2"></div>
+            <div class="form-text">Code 128 · se genera automáticamente desde el código de inventario.</div>
+        </div>
+    </div>
+</form>
+
+@*
+    Hoja de impresión de la ficha técnica. Oculta en pantalla; en `@media print`
+    reemplaza al formulario. Los valores se rellenan desde activos.js con lo que
+    hay en el formulario al momento de imprimir, de modo que también sirve en
+    "Nuevo activo" con los datos capturados.
+*@
+<div id="fichaImpresion" class="ficha-impresion">
+    <partial name="_CabeceraImpresion" />
+
+    <section class="ficha-seccion">
+        <h3 class="ficha-seccion-titulo">Identificación</h3>
+        <dl class="ficha-campos">
+            <div class="ficha-campo">
+                <dt>Código</dt>
+                <dd data-campo="Codigo">@Model.Activo.Codigo</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Código de inventario</dt>
+                <dd data-campo="CodigoInventario">@Model.Activo.CodigoInventario</dd>
+            </div>
+            <div class="ficha-campo ficha-campo-ancho">
+                <dt>Descripción del equipo</dt>
+                <dd data-campo="DescripcionEquipo">@Model.Activo.DescripcionEquipo</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Unidad</dt>
+                <dd data-campo="Unidad">@Model.Activo.Unidad</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Ubicación</dt>
+                <dd data-campo="Ubicacion">@Model.Activo.Ubicacion</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Modelo</dt>
+                <dd data-campo="Modelo">@Model.Activo.Modelo</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Serie</dt>
+                <dd data-campo="Serie">@Model.Activo.Serie</dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="ficha-seccion">
+        <h3 class="ficha-seccion-titulo">Clasificación</h3>
+        <dl class="ficha-campos">
+            <div class="ficha-campo">
+                <dt>Centro de costos / Departamento</dt>
+                <dd data-campo="CentroCostosDepartamento">@Model.Activo.CentroCostosDepartamento</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Línea</dt>
+                <dd data-campo="Linea">@Model.Activo.Linea</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Tipo</dt>
+                <dd data-campo="Tipo">@Model.Activo.Tipo</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Marca</dt>
+                <dd data-campo="Marca">@Model.Activo.Marca</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Estado</dt>
+                <dd data-campo="Estado">@Model.Activo.Estado</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Responsable</dt>
+                <dd data-campo="Responsable">@Model.Activo.Responsable</dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="ficha-seccion">
+        <h3 class="ficha-seccion-titulo">Factura</h3>
+        <dl class="ficha-campos">
+            <div class="ficha-campo">
+                <dt>Número de factura</dt>
+                <dd data-campo="NumeroFactura">@(Model.Activo.NumeroFactura ?? "—")</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Fecha de factura</dt>
+                <dd data-campo="FechaFactura">@(Model.Activo.FechaFactura?.ToString("dd/MM/yyyy") ?? "—")</dd>
+            </div>
+            <div class="ficha-campo">
+                <dt>Proveedor</dt>
+                <dd data-campo="NombreProveedor">@(Model.Activo.NombreProveedor ?? "—")</dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="ficha-seccion">
+        <h3 class="ficha-seccion-titulo">Imágenes</h3>
+        <div id="fichaImagenes" class="ficha-imagenes"></div>
+    </section>
+
+    <section class="ficha-seccion">
+        <h3 class="ficha-seccion-titulo">Código de barras</h3>
+        <div class="ficha-barra">
+            <img id="fichaBarra" alt="Código de barras Code 128" hidden />
+            <div id="fichaBarraVacio" class="ficha-barra-vacio">
+                Sin código de barras disponible.
+            </div>
+            <div id="fichaBarraTexto" class="ficha-barra-texto"></div>
+        </div>
+    </section>
+
+    <partial name="_PieImpresion" />
+</div>

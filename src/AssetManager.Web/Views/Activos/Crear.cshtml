@@ -1,0 +1,11 @@
+@model ActivoFormViewModel
+@{
+    ViewData["Title"] = "Nuevo activo";
+}
+
+<partial name="_FormularioActivo" model="Model" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/activos.js" asp-append-version="true"></script>
+}

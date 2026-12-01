@@ -1,0 +1,27 @@
+# Compilación
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+
+# Pruebas y cobertura
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+# Bases de datos locales y artefactos
+*.db
+*.db-shm
+*.db-wal
+*.mdf
+*.ldf
+*.log
+
+# Correos guardados localmente (pueden contener códigos de reactivación)
+App_Data/
+
+# Publicación
+publish/

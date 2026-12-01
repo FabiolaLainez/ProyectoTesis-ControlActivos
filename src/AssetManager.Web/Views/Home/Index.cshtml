@@ -1,0 +1,139 @@
+@inject IPermisoService PermisoService
+@{
+    ViewData["Title"] = "Inicio";
+    var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var nombre = User.FindFirstValue(ClaimsApp.NombreCompleto) ?? User.Identity?.Name ?? "Usuario";
+    var rol = User.FindAll(ClaimTypes.Role).Select(claim => claim.Value).FirstOrDefault() ?? "Sin rol";
+
+    var puedeUsuarios = usuarioId is not null
+        && await PermisoService.TienePermisoAsync(usuarioId, PermisosSistema.UsuariosVer);
+    var puedeRoles = usuarioId is not null
+        && await PermisoService.TienePermisoAsync(usuarioId, PermisosSistema.RolesVer);
+    var puedeConfiguracion = usuarioId is not null
+        && await PermisoService.TienePermisoAsync(usuarioId, PermisosSistema.ConfiguracionVer);
+    var puedeAuditoria = usuarioId is not null
+        && await PermisoService.TienePermisoAsync(usuarioId, PermisosSistema.AuditoriaVer);
+    var puedeActivos = usuarioId is not null
+        && await PermisoService.TienePermisoAsync(usuarioId, PermisosSistema.ActivosVer);
+
+    var iniciales = string.Concat(
+        nombre
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(parte => char.ToUpperInvariant(parte[0])));
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 mb-1">Bienvenido, @nombre</h1>
+        <p class="text-muted mb-0">AHISA-ACTIVOS · Panel de control del sistema</p>
+    </div>
+    <span class="badge text-bg-primary align-self-start">@rol</span>
+</div>
+
+<div class="card session-card mb-4">
+    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <span class="session-avatar" aria-hidden="true">@iniciales</span>
+        <div class="flex-grow-1" style="min-width: 12rem;">
+            <div class="fw-bold fs-5 lh-sm">@nombre</div>
+            <div class="text-muted small">@User.Identity?.Name</div>
+        </div>
+        <span class="badge text-bg-primary">@rol</span>
+    </div>
+    <div class="card-body border-top pt-3">
+        <dl class="row mb-0 session-meta">
+            <dt class="col-sm-4 col-lg-3">Usuario</dt>
+            <dd class="col-sm-8 col-lg-9 mb-2">@User.Identity?.Name</dd>
+
+            <dt class="col-sm-4 col-lg-3">Nombre completo</dt>
+            <dd class="col-sm-8 col-lg-9 mb-2">@nombre</dd>
+
+            <dt class="col-sm-4 col-lg-3">Rol principal</dt>
+            <dd class="col-sm-8 col-lg-9 mb-0">@rol</dd>
+        </dl>
+    </div>
+</div>
+
+<h2 class="section-title">Accesos rápidos</h2>
+
+<div class="row g-3">
+    @if (puedeActivos)
+    {
+        <div class="col-md-6 col-lg-4">
+            <a asp-controller="Activos" asp-action="Index" class="card kpi-card h-100 text-decoration-none">
+                <div class="card-body">
+                    <div class="d-flex align-items-start justify-content-between">
+                        <span class="kpi-icon kpi-icon--blue" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+                        <span class="kpi-arrow" aria-hidden="true"><i class="bi bi-arrow-right"></i></span>
+                    </div>
+                    <h2 class="h6 mt-3 mb-1">Activos</h2>
+                    <p class="text-muted small mb-0">Catálogo y registro de activos fijos.</p>
+                </div>
+            </a>
+        </div>
+    }
+
+    @if (puedeUsuarios)
+    {
+        <div class="col-md-6 col-lg-4">
+            <a asp-controller="Usuarios" asp-action="Index" class="card kpi-card h-100 text-decoration-none">
+                <div class="card-body">
+                    <div class="d-flex align-items-start justify-content-between">
+                        <span class="kpi-icon kpi-icon--violet" aria-hidden="true"><i class="bi bi-people"></i></span>
+                        <span class="kpi-arrow" aria-hidden="true"><i class="bi bi-arrow-right"></i></span>
+                    </div>
+                    <h2 class="h6 mt-3 mb-1">Usuarios</h2>
+                    <p class="text-muted small mb-0">Alta, edición, roles y desbloqueo de cuentas.</p>
+                </div>
+            </a>
+        </div>
+    }
+
+    @if (puedeRoles)
+    {
+        <div class="col-md-6 col-lg-4">
+            <a asp-controller="Roles" asp-action="Index" class="card kpi-card h-100 text-decoration-none">
+                <div class="card-body">
+                    <div class="d-flex align-items-start justify-content-between">
+                        <span class="kpi-icon kpi-icon--amber" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+                        <span class="kpi-arrow" aria-hidden="true"><i class="bi bi-arrow-right"></i></span>
+                    </div>
+                    <h2 class="h6 mt-3 mb-1">Roles y permisos</h2>
+                    <p class="text-muted small mb-0">Matriz de permisos por módulo y acción.</p>
+                </div>
+            </a>
+        </div>
+    }
+
+    @if (puedeAuditoria)
+    {
+        <div class="col-md-6 col-lg-4">
+            <a asp-controller="Auditoria" asp-action="Index" class="card kpi-card h-100 text-decoration-none">
+                <div class="card-body">
+                    <div class="d-flex align-items-start justify-content-between">
+                        <span class="kpi-icon kpi-icon--teal" aria-hidden="true"><i class="bi bi-clock-history"></i></span>
+                        <span class="kpi-arrow" aria-hidden="true"><i class="bi bi-arrow-right"></i></span>
+                    </div>
+                    <h2 class="h6 mt-3 mb-1">Auditoría</h2>
+                    <p class="text-muted small mb-0">Consulta de accesos y cambios del sistema.</p>
+                </div>
+            </a>
+        </div>
+    }
+
+    @if (puedeConfiguracion)
+    {
+        <div class="col-md-6 col-lg-4">
+            <a asp-controller="Configuracion" asp-action="Index" class="card kpi-card h-100 text-decoration-none">
+                <div class="card-body">
+                    <div class="d-flex align-items-start justify-content-between">
+                        <span class="kpi-icon kpi-icon--slate" aria-hidden="true"><i class="bi bi-gear"></i></span>
+                        <span class="kpi-arrow" aria-hidden="true"><i class="bi bi-arrow-right"></i></span>
+                    </div>
+                    <h2 class="h6 mt-3 mb-1">Configuración</h2>
+                    <p class="text-muted small mb-0">Datos de la empresa y logo.</p>
+                </div>
+            </a>
+        </div>
+    }
+</div>

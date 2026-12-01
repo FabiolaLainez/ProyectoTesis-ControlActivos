@@ -1,0 +1,88 @@
+@model UsuarioCrearViewModel
+@{
+    ViewData["Title"] = "Nuevo usuario";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 mb-1">Nuevo usuario</h1>
+        <p class="text-muted mb-0">Cree la cuenta y asígnele un único rol.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+</div>
+
+<form asp-action="Crear" method="post" novalidate>
+    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+    <div class="card mb-3">
+        <div class="card-header">Datos de la cuenta</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Usuario.NombreCompleto" class="form-label"></label>
+                    <input asp-for="Usuario.NombreCompleto" class="form-control" />
+                    <span asp-validation-for="Usuario.NombreCompleto" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Usuario.Email" class="form-label"></label>
+                    <input asp-for="Usuario.Email" class="form-control" autocomplete="off" placeholder="usuario@empresa.local" />
+                    <span asp-validation-for="Usuario.Email" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">Rol y estado</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Usuario.Rol" class="form-label"></label>
+                    @if (Model.RolesDisponibles.Count == 0)
+                    {
+                        <select class="form-select" disabled>
+                            <option>No hay roles creados</option>
+                        </select>
+                    }
+                    else
+                    {
+                        <select asp-for="Usuario.Rol" class="form-select">
+                            <option value="">Seleccione un rol…</option>
+                            @foreach (var rol in Model.RolesDisponibles)
+                            {
+                                <option value="@rol">@rol</option>
+                            }
+                        </select>
+                    }
+                    <span asp-validation-for="Usuario.Rol" class="text-danger small"></span>
+                    <p class="text-muted small mb-0 mt-1">
+                        Cada usuario tiene un solo rol. Solo un administrador puede asignarlo o cambiarlo.
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-check mt-md-4 pt-md-2">
+                        <input asp-for="Usuario.Activo" class="form-check-input" />
+                        <label asp-for="Usuario.Activo" class="form-check-label"></label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-light border small mb-3">
+        La cuenta se crea <strong>sin contraseña</strong>. El usuario debe entrar a
+        <strong>«Primer acceso»</strong> desde la pantalla de inicio de sesión y crear la suya
+        (mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo).
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Crear usuario</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,198 @@
+@model ActivoDetalleViewModel
+@inject IPermisoService PermisoService
+@{
+    ViewData["Title"] = "Detalle del activo";
+
+    var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var puedeEditar = usuarioId is not null
+        && await PermisoService.TienePermisoAsync(usuarioId, PermisosSistema.ActivosEditar);
+    var puedeCalcularDepreciacion = usuarioId is not null
+        && await PermisoService.TienePermisoAsync(usuarioId, PermisosSistema.ConfiguracionEditar);
+
+    var paginacion = new PaginacionViewModel
+    {
+        Page = Model.Historial.Page,
+        PageSize = Model.Historial.PageSize,
+        TotalCount = Model.Historial.TotalCount,
+        Controller = "Activos",
+        Action = "Detalle",
+        Filtros = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["codigo"] = Model.Activo.Codigo
+        }
+    };
+
+    string ClaseEstado(string estado) => estado switch
+    {
+        "Operativo" => "text-bg-success",
+        "En mantenimiento" => "text-bg-warning",
+        "Fuera de servicio" => "text-bg-danger",
+        _ => "text-bg-secondary"
+    };
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 mb-1">Detalle del activo</h1>
+        <p class="text-muted mb-0">
+            <span class="font-monospace">@Model.Activo.Codigo</span>
+            · inventario <span class="font-monospace">@Model.Activo.CodigoInventario</span>
+            · @Model.Activo.DescripcionEquipo
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+        @if (puedeEditar)
+        {
+            <a asp-action="Editar" asp-route-codigo="@Model.Activo.Codigo"
+               class="btn btn-primary">Editar</a>
+        }
+        @if (puedeCalcularDepreciacion)
+        {
+            <a asp-controller="Depreciacion" asp-action="Index"
+               asp-route-codigo="@Model.Activo.Codigo"
+               class="btn btn-outline-primary">Calcular depreciación</a>
+        }
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">Resumen</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6 col-lg-4">
+                <div class="text-muted small">Estado</div>
+                <div><span class="badge @ClaseEstado(Model.Activo.Estado)">@Model.Activo.Estado</span></div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="text-muted small">Marca</div>
+                <div>@Model.Activo.Marca</div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="text-muted small">Línea</div>
+                <div>@Model.Activo.Linea</div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="text-muted small">Tipo</div>
+                <div>@Model.Activo.Tipo</div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="text-muted small">Centro de costos / Departamento</div>
+                <div>@Model.Activo.CentroCostosDepartamento</div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="text-muted small">Responsable</div>
+                <div>@Model.Activo.Responsable</div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="text-muted small">Ubicación</div>
+                <div>@Model.Activo.Ubicacion</div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="text-muted small">Modelo</div>
+                <div>@(string.IsNullOrWhiteSpace(Model.Activo.Modelo) ? "—" : Model.Activo.Modelo)</div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="text-muted small">Serie</div>
+                <div>@(string.IsNullOrWhiteSpace(Model.Activo.Serie) ? "—" : Model.Activo.Serie)</div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.Activo.Unidad))
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="text-muted small">Unidad</div>
+                    <div>@Model.Activo.Unidad</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">Factura</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="text-muted small">Número de factura</div>
+                <div>@(string.IsNullOrWhiteSpace(Model.Activo.NumeroFactura) ? "—" : Model.Activo.NumeroFactura)</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Fecha de factura</div>
+                <div>@(Model.Activo.FechaFactura?.ToString("dd/MM/yyyy") ?? "—")</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Proveedor</div>
+                <div>@(string.IsNullOrWhiteSpace(Model.Activo.NombreProveedor) ? "—" : Model.Activo.NombreProveedor)</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Factura (PDF)</div>
+                <div>
+                    @if (string.IsNullOrWhiteSpace(Model.Activo.FacturaPdfPath))
+                    {
+                        <text>—</text>
+                    }
+                    else
+                    {
+                        <a asp-action="Factura" asp-route-ruta="@Model.Activo.FacturaPdfPath"
+                           target="_blank" rel="noopener">
+                            <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>Abrir factura
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3" id="historialDepreciacion">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Historial de depreciación</span>
+        <span class="badge rounded-pill text-bg-light border">@Model.Historial.TotalCount registro(s)</span>
+    </div>
+    <div class="card-body">
+        @if (Model.Historial.Items.Count == 0)
+        {
+            <p class="text-muted text-center py-3 mb-0">
+                Este activo todavía no tiene cálculos de depreciación.
+                @if (puedeCalcularDepreciacion)
+                {
+                    <a asp-controller="Depreciacion" asp-action="Index"
+                       asp-route-codigo="@Model.Activo.Codigo">Calcular depreciación</a>
+                }
+            </p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Registrado</th>
+                            <th scope="col">Inicio</th>
+                            <th scope="col">Final</th>
+                            <th scope="col">Vida útil</th>
+                            <th scope="col" class="text-end">Valor adquisición</th>
+                            <th scope="col" class="text-end">Deprec. anual</th>
+                            <th scope="col">Registrado por</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var registro in Model.Historial.Items)
+                        {
+                            <tr>
+                                <td>@registro.FechaRegistro.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@registro.FechaInicioDepreciacion.ToString("dd/MM/yyyy")</td>
+                                <td>@(registro.FechaFinalDepreciacion?.ToString("dd/MM/yyyy") ?? "—")</td>
+                                <td>@registro.AniosVidaUtil años</td>
+                                <td class="text-end">@registro.ValorAdquisicion.ToString("#,##0.##")</td>
+                                <td class="text-end">@(registro.ValorDepreciacionAnual?.ToString("N2") ?? "—")</td>
+                                <td>@(registro.RegistradoPor ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <partial name="_Paginacion" model="paginacion" />
+        }
+    </div>
+</div>

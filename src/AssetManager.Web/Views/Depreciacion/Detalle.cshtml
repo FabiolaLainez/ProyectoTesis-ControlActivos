@@ -1,0 +1,128 @@
+@model DepreciacionListadoDto
+@inject IPermisoService PermisoService
+@{
+    ViewData["Title"] = "Detalle de depreciación";
+
+    var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var puedeEditar = usuarioId is not null
+        && await PermisoService.TienePermisoAsync(usuarioId, PermisosSistema.ConfiguracionEditar);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 mb-1">Detalle de la depreciación</h1>
+        <p class="text-muted mb-0">
+            Cálculo <span class="font-monospace">#@Model.Id</span> del activo
+            <span class="font-monospace">@Model.CodigoActivo</span>
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+        <a asp-action="Reporte" asp-route-codigo="@Model.CodigoActivo" asp-route-id="@Model.Id"
+           class="btn btn-outline-secondary">Imprimir</a>
+        @if (puedeEditar)
+        {
+            <a asp-action="Editar" asp-route-id="@Model.Id" class="btn btn-primary">Editar</a>
+        }
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">Activo</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="text-muted small">Código</div>
+                <div class="font-monospace">@Model.CodigoActivo</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Código de inventario</div>
+                <div class="font-monospace">@(string.IsNullOrWhiteSpace(Model.CodigoInventarioActivo) ? "—" : Model.CodigoInventarioActivo)</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Equipo</div>
+                <div>@(string.IsNullOrWhiteSpace(Model.DescripcionActivo) ? "—" : Model.DescripcionActivo)</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Modelo</div>
+                <div>@(string.IsNullOrWhiteSpace(Model.ModeloActivo) ? "—" : Model.ModeloActivo)</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Serie</div>
+                <div>@(string.IsNullOrWhiteSpace(Model.SerieActivo) ? "—" : Model.SerieActivo)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">Cálculo</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="text-muted small">Fecha de adquisición</div>
+                <div>@(Model.FechaAdquisicion?.ToString("dd/MM/yyyy") ?? "—")</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Valor de adquisición</div>
+                <div>@Model.ValorAdquisicion.ToString("#,##0.##") HNL</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Valor residual</div>
+                <div>@Model.ValorResidual.ToString("N2") HNL</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Número de compra</div>
+                <div>@(string.IsNullOrWhiteSpace(Model.NumeroCompra) ? "—" : Model.NumeroCompra)</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Proveedor</div>
+                <div>@(string.IsNullOrWhiteSpace(Model.NombreProveedor) ? "—" : Model.NombreProveedor)</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Fecha de inicio de depreciación</div>
+                <div>@Model.FechaInicioDepreciacion.ToString("dd/MM/yyyy")</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Fecha final de depreciación</div>
+                <div>@(Model.FechaFinalDepreciacion?.ToString("dd/MM/yyyy") ?? "—")</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Años de vida útil</div>
+                <div>@Model.AniosVidaUtil años</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Tasa de depreciación</div>
+                <div>@Model.TasaDepreciacion.ToString("0.##") %</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">% de residual</div>
+                <div>@Model.PorcentajeResidual.ToString("0.##") %</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Método de depreciación</div>
+                <div>@Model.MetodoDepreciacion</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Depreciación anual</div>
+                <div class="fw-semibold">@(Model.ValorDepreciacionAnual?.ToString("N2") ?? "—") HNL</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">Registro</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="text-muted small">Fecha de registro</div>
+                <div>@Model.FechaRegistro.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Registrado por</div>
+                <div>@(string.IsNullOrWhiteSpace(Model.RegistradoPor) ? "—" : Model.RegistradoPor)</div>
+            </div>
+        </div>
+    </div>
+</div>

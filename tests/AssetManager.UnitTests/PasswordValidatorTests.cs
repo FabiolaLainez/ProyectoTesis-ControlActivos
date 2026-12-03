@@ -48,7 +48,7 @@ public sealed class PasswordValidatorTests
 
     private static PrimerAccesoDto CrearDto(string password) => new()
     {
-        Email = "usuario.prueba@empresa.local",
+        Email = "usuario.prueba@hospitalbendana.com",
         Password = password,
         ConfirmarPassword = password
     };

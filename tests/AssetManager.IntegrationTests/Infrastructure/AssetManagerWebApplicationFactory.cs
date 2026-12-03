@@ -87,7 +87,8 @@ public sealed class AssetManagerWebApplicationFactory : WebApplicationFactory<Pr
                 ["Seed:ImagenesPath"] = _rutaFotos,
                 ["Seguridad:MaxIntentosFallidos"] = "5",
                 ["Seguridad:MinutosBloqueo"] = "15",
-                ["Seguridad:DesactivacionAutomatica"] = "false"
+                ["Seguridad:DesactivacionAutomatica"] = "false",
+                ["Notificaciones:GeneracionAutomatica"] = "false"
             });
         });
 

@@ -8,7 +8,7 @@ namespace AssetManager.IntegrationTests;
 
 public sealed class LoginTests : IntegrationTestBase
 {
-    private const string EmailAdministrador = "admin@empresa.local";
+    private const string EmailAdministrador = "admin@hospitalbendana.com";
     private const string PasswordAdministrador = DbSeeder.PasswordAdministradorPredeterminada;
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class LoginTests : IntegrationTestBase
     [Fact]
     public async Task Login_con_password_incorrecta_registra_un_login_fallido()
     {
-        var usuario = await CrearUsuarioAsync("fallo@empresa.local", "Clave123!");
+        var usuario = await CrearUsuarioAsync("fallo@hospitalbendana.com", "Clave123!");
 
         var respuesta = await PostFormAsync(
             "/Account/Login",
@@ -108,7 +108,7 @@ public sealed class LoginTests : IntegrationTestBase
     [Fact]
     public async Task Login_se_bloquea_al_alcanzar_el_maximo_de_intentos_fallidos()
     {
-        var usuario = await CrearUsuarioAsync("bloqueo.integracion@empresa.local", "Clave123!");
+        var usuario = await CrearUsuarioAsync("bloqueo.integracion@hospitalbendana.com", "Clave123!");
         HttpResponseMessage? ultimoIntento = null;
 
         for (var intento = 0; intento < 5; intento++)

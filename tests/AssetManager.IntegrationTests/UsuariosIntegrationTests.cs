@@ -20,7 +20,7 @@ public sealed class UsuariosIntegrationTests : IntegrationTestBase
             new Dictionary<string, string?>
             {
                 ["Usuario.NombreCompleto"] = "Nuevo Usuario",
-                ["Usuario.Email"] = "nuevo@empresa.local",
+                ["Usuario.Email"] = "nuevo@hospitalbendana.com",
                 ["Usuario.Activo"] = "true",
                 ["Usuario.Rol"] = RolesSistema.Consulta
             },
@@ -28,7 +28,7 @@ public sealed class UsuariosIntegrationTests : IntegrationTestBase
 
         Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
 
-        var usuario = await ObtenerUsuarioAsync("nuevo@empresa.local");
+        var usuario = await ObtenerUsuarioAsync("nuevo@hospitalbendana.com");
 
         using var alcance = Factory.Services.CreateScope();
         var userManager = alcance.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
@@ -44,13 +44,13 @@ public sealed class UsuariosIntegrationTests : IntegrationTestBase
     [Fact]
     public async Task Primer_acceso_permite_crear_la_contrasena()
     {
-        await CrearUsuarioSinPasswordAsync("primer.acceso@empresa.local", RolesSistema.Consulta);
+        await CrearUsuarioSinPasswordAsync("primer.acceso@hospitalbendana.com", RolesSistema.Consulta);
 
         var respuesta = await PostFormAsync(
             "/Account/PrimerAcceso",
             new Dictionary<string, string?>
             {
-                ["Email"] = "primer.acceso@empresa.local",
+                ["Email"] = "primer.acceso@hospitalbendana.com",
                 ["Password"] = "Nueva123!",
                 ["ConfirmarPassword"] = "Nueva123!"
             },
@@ -62,7 +62,7 @@ public sealed class UsuariosIntegrationTests : IntegrationTestBase
             respuesta.Headers.Location?.OriginalString ?? string.Empty,
             StringComparison.OrdinalIgnoreCase);
 
-        var usuario = await ObtenerUsuarioAsync("primer.acceso@empresa.local");
+        var usuario = await ObtenerUsuarioAsync("primer.acceso@hospitalbendana.com");
 
         using (var alcance = Factory.Services.CreateScope())
         {
@@ -72,7 +72,7 @@ public sealed class UsuariosIntegrationTests : IntegrationTestBase
 
         Assert.False(usuario.DebeCambiarPassword);
 
-        var login = await IniciarSesionAsync("primer.acceso@empresa.local", "Nueva123!");
+        var login = await IniciarSesionAsync("primer.acceso@hospitalbendana.com", "Nueva123!");
         Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
     }
 
@@ -82,7 +82,7 @@ public sealed class UsuariosIntegrationTests : IntegrationTestBase
         await IniciarSesionComoAdministradorAsync();
 
         var usuario = await CrearUsuarioAsync(
-            "cambia.rol@empresa.local",
+            "cambia.rol@hospitalbendana.com",
             "Clave123!",
             debeCambiarPassword: false,
             RolesSistema.Consulta);
@@ -133,7 +133,7 @@ public sealed class UsuariosIntegrationTests : IntegrationTestBase
         });
 
         var usuario = await CrearUsuarioAsync(
-            "gestor@empresa.local",
+            "gestor@hospitalbendana.com",
             "Clave123!",
             debeCambiarPassword: false,
             "GestorUsuarios");
@@ -177,7 +177,7 @@ public sealed class UsuariosIntegrationTests : IntegrationTestBase
 
     private async Task<ApplicationUser> IniciarSesionComoAdministradorAsync()
     {
-        var email = "admin.usuarios@empresa.local";
+        var email = "admin.usuarios@hospitalbendana.com";
         var usuario = await CrearUsuarioAsync(
             email,
             "Clave123!",

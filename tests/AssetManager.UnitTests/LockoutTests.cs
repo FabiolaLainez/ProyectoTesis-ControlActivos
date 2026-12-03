@@ -42,8 +42,8 @@ public sealed class LockoutTests
 
         var usuario = new ApplicationUser
         {
-            UserName = "bloqueo@empresa.local",
-            Email = "bloqueo@empresa.local",
+            UserName = "bloqueo@hospitalbendana.com",
+            Email = "bloqueo@hospitalbendana.com",
             EmailConfirmed = true,
             NombreCompleto = "Usuario Bloqueo",
             Activo = true,

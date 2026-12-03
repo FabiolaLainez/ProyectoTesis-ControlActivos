@@ -141,7 +141,7 @@ public sealed class SoloLecturaIntegrationTests : IntegrationTestBase
     {
         // Se crea un cálculo como administrador para tener algo que revisar.
         var admin = await CrearUsuarioAsync(
-            "admin.sololectura@empresa.local",
+            "admin.sololectura@hospitalbendana.com",
             "Clave123!",
             debeCambiarPassword: false,
             RolesSistema.Administrador);
@@ -260,7 +260,7 @@ public sealed class SoloLecturaIntegrationTests : IntegrationTestBase
     private async Task IniciarSesionComoConsultaAsync()
     {
         var usuario = await CrearUsuarioAsync(
-            "consulta.sololectura@empresa.local",
+            "consulta.sololectura@hospitalbendana.com",
             "Clave123!",
             debeCambiarPassword: false,
             RolesSistema.Consulta);

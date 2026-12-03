@@ -49,9 +49,9 @@ public sealed class PermisoCacheTests
         contexto.Users.Add(new ApplicationUser
         {
             Id = "usuario-1",
-            UserName = "operador@empresa.local",
+            UserName = "operador@hospitalbendana.com",
             NormalizedUserName = "OPERADOR@EMPRESA.LOCAL",
-            Email = "operador@empresa.local",
+            Email = "operador@hospitalbendana.com",
             NormalizedEmail = "OPERADOR@EMPRESA.LOCAL",
             EmailConfirmed = true,
             NombreCompleto = "Operador de Prueba",

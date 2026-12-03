@@ -84,9 +84,9 @@ public sealed class AuditoriaInterceptorTests
         contexto.Users.Add(new ApplicationUser
         {
             Id = "usuario-auditado",
-            UserName = "auditado@empresa.local",
+            UserName = "auditado@hospitalbendana.com",
             NormalizedUserName = "AUDITADO@EMPRESA.LOCAL",
-            Email = "auditado@empresa.local",
+            Email = "auditado@hospitalbendana.com",
             NormalizedEmail = "AUDITADO@EMPRESA.LOCAL",
             NombreCompleto = "Usuario Auditado",
             PasswordHash = "hash-secreto",

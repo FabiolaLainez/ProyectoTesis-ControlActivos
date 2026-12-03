@@ -1,5 +1,9 @@
+using AssetManager.Domain.Entities;
 using AssetManager.Infrastructure.Configuration;
+using AssetManager.Infrastructure.Data;
 using AssetManager.Infrastructure.Services;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -9,6 +13,67 @@ namespace AssetManager.UnitTests;
 
 public sealed class EmailSenderTests
 {
+    [Fact]
+    public async Task La_contraseña_se_lee_de_la_base_de_datos()
+    {
+        await using var conexion = new SqliteConnection("Data Source=:memory:");
+        await conexion.OpenAsync();
+
+        var opciones = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlite(conexion)
+            .Options;
+
+        await using var contexto = new ApplicationDbContext(opciones);
+        await contexto.Database.EnsureCreatedAsync();
+
+        contexto.CredencialesSmtp.Add(new CredencialSmtp
+        {
+            Id = CredencialSmtp.IdUnico,
+            Password = "secreto-de-la-base"
+        });
+
+        await contexto.SaveChangesAsync();
+
+        var remitente = CrearRemitente(
+            new EmailOptions { Password = "secreto-del-archivo" },
+            Path.GetTempPath(),
+            contexto);
+
+        // La base de datos gana sobre appsettings.
+        Assert.Equal("secreto-de-la-base", await remitente.ObtenerPasswordAsync());
+    }
+
+    [Fact]
+    public async Task Sin_fila_en_la_base_usa_la_password_de_appsettings()
+    {
+        await using var conexion = new SqliteConnection("Data Source=:memory:");
+        await conexion.OpenAsync();
+
+        var opciones = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlite(conexion)
+            .Options;
+
+        await using var contexto = new ApplicationDbContext(opciones);
+        await contexto.Database.EnsureCreatedAsync();
+
+        var remitente = CrearRemitente(
+            new EmailOptions { Password = "secreto-del-archivo" },
+            Path.GetTempPath(),
+            contexto);
+
+        Assert.Equal("secreto-del-archivo", await remitente.ObtenerPasswordAsync());
+    }
+
+    [Fact]
+    public async Task Sin_contexto_de_base_usa_la_password_de_appsettings()
+    {
+        var remitente = CrearRemitente(
+            new EmailOptions { Password = "secreto-del-archivo" },
+            Path.GetTempPath());
+
+        Assert.Equal("secreto-del-archivo", await remitente.ObtenerPasswordAsync());
+    }
+
     [Fact]
     public async Task Sin_smtp_guarda_el_correo_en_la_carpeta_local()
     {
@@ -21,13 +86,13 @@ public sealed class EmailSenderTests
                 {
                     Host = null,
                     CarpetaLocal = "correos",
-                    Remitente = "no-responder@empresa.local",
+                    Remitente = "no-responder@hospitalbendana.com",
                     NombreRemitente = "AHISA-ACTIVOS"
                 },
                 directorio);
 
             await remitente.EnviarAsync(
-                "usuario@empresa.local",
+                "usuario@hospitalbendana.com",
                 "Código de reactivación de cuenta",
                 "<p>123456</p>");
 
@@ -36,7 +101,7 @@ public sealed class EmailSenderTests
             Assert.Single(archivos);
 
             var contenido = await File.ReadAllTextAsync(archivos[0]);
-            Assert.Contains("usuario@empresa.local", contenido, StringComparison.Ordinal);
+            Assert.Contains("usuario@hospitalbendana.com", contenido, StringComparison.Ordinal);
             Assert.Contains("123456", contenido, StringComparison.Ordinal);
         }
         finally
@@ -62,7 +127,7 @@ public sealed class EmailSenderTests
                 directorio);
 
             await remitente.EnviarAsync(
-                "usuario@empresa.local",
+                "usuario@hospitalbendana.com",
                 "Código de reactivación de cuenta",
                 "<p>654321</p>");
 
@@ -93,7 +158,7 @@ public sealed class EmailSenderTests
 
             var excepcion = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => remitente.EnviarAsync(
-                    "usuario@empresa.local",
+                    "usuario@hospitalbendana.com",
                     "Código de reactivación de cuenta",
                     "<p>123456</p>"));
 
@@ -124,7 +189,7 @@ public sealed class EmailSenderTests
 
             var excepcion = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => remitente.EnviarAsync(
-                    "usuario@empresa.local",
+                    "usuario@hospitalbendana.com",
                     "Código de reactivación de cuenta",
                     "<p>123456</p>"));
 
@@ -156,7 +221,10 @@ public sealed class EmailSenderTests
         }
     }
 
-    private static EmailSender CrearRemitente(EmailOptions opciones, string directorio)
+    private static EmailSender CrearRemitente(
+        EmailOptions opciones,
+        string directorio,
+        ApplicationDbContext? contexto = null)
     {
         var entorno = new Mock<IHostEnvironment>();
         entorno.SetupGet(e => e.ContentRootPath).Returns(directorio);
@@ -164,6 +232,7 @@ public sealed class EmailSenderTests
         return new EmailSender(
             Options.Create(opciones),
             entorno.Object,
-            NullLogger<EmailSender>.Instance);
+            NullLogger<EmailSender>.Instance,
+            contexto);
     }
 }

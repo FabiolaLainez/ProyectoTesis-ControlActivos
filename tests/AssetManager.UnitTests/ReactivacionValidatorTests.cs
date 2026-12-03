@@ -18,7 +18,7 @@ public sealed class ReactivacionValidatorTests
 
         var resultado = validador.Validate(new ReactivarCuentaDto
         {
-            Email = "usuario@empresa.local",
+            Email = "usuario@hospitalbendana.com",
             Codigo = codigo
         });
 
@@ -26,7 +26,7 @@ public sealed class ReactivacionValidatorTests
     }
 
     [Theory]
-    [InlineData("usuario@empresa.local", true)]
+    [InlineData("usuario@hospitalbendana.com", true)]
     [InlineData("sin-arroba", false)]
     [InlineData("", false)]
     public void Solicitud_de_reactivacion_valida_el_correo(string email, bool valido)

@@ -19,7 +19,7 @@ public sealed class AuditoriaIntegrationTests : IntegrationTestBase
             new Dictionary<string, string?>
             {
                 ["Usuario.NombreCompleto"] = "Usuario Auditado",
-                ["Usuario.Email"] = "auditado@empresa.local",
+                ["Usuario.Email"] = "auditado@hospitalbendana.com",
                 ["Usuario.Activo"] = "true",
                 ["Usuario.Rol"] = RolesSistema.Consulta
             },
@@ -27,7 +27,7 @@ public sealed class AuditoriaIntegrationTests : IntegrationTestBase
 
         Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
 
-        var creado = await ObtenerUsuarioAsync("auditado@empresa.local");
+        var creado = await ObtenerUsuarioAsync("auditado@hospitalbendana.com");
 
         var auditoria = await ConsultarDbAsync(async dbContext => await dbContext.AuditoriaLogs
             .AsNoTracking()
@@ -41,7 +41,7 @@ public sealed class AuditoriaIntegrationTests : IntegrationTestBase
 
         var datosDespues = auditoria.DatosDespues ?? string.Empty;
 
-        Assert.Contains("auditado@empresa.local", datosDespues, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("auditado@hospitalbendana.com", datosDespues, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("PasswordHash", datosDespues, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Temporal1!", datosDespues, StringComparison.Ordinal);
     }
@@ -52,7 +52,7 @@ public sealed class AuditoriaIntegrationTests : IntegrationTestBase
         await IniciarSesionComoAdministradorAsync();
 
         var usuario = await CrearUsuarioAsync(
-            "editado@empresa.local",
+            "editado@hospitalbendana.com",
             "Clave123!",
             debeCambiarPassword: false,
             RolesSistema.Consulta);
@@ -203,7 +203,7 @@ public sealed class AuditoriaIntegrationTests : IntegrationTestBase
                 ["NombreEmpresa"] = "Empresa Auditada",
                 ["Telefono"] = "555-0100",
                 ["Direccion"] = "Calle 1",
-                ["EmailContacto"] = "contacto@empresa.local",
+                ["EmailContacto"] = "contacto@hospitalbendana.com",
                 ["ImagenesPath"] = rutaImagenes,
                 ["LogoPath"] = "/images/logo.png"
             },
@@ -233,7 +233,7 @@ public sealed class AuditoriaIntegrationTests : IntegrationTestBase
 
     private async Task<ApplicationUser> IniciarSesionComoAdministradorAsync()
     {
-        var email = "admin.pruebas@empresa.local";
+        var email = "admin.pruebas@hospitalbendana.com";
         var usuario = await CrearUsuarioAsync(
             email,
             "Clave123!",

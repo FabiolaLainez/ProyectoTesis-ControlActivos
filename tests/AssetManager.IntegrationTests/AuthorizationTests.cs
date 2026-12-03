@@ -22,7 +22,7 @@ public sealed class AuthorizationTests : IntegrationTestBase
     public async Task Usuario_con_permiso_puede_acceder_al_modulo()
     {
         var usuario = await CrearUsuarioAsync(
-            "consulta@empresa.local",
+            "consulta@hospitalbendana.com",
             "Clave123!",
             debeCambiarPassword: false,
             RolesSistema.Consulta);
@@ -42,7 +42,7 @@ public sealed class AuthorizationTests : IntegrationTestBase
         await CrearRolAsync("SoloInicio");
 
         var usuario = await CrearUsuarioAsync(
-            "sinpermiso@empresa.local",
+            "sinpermiso@hospitalbendana.com",
             "Clave123!",
             debeCambiarPassword: false,
             "SoloInicio");

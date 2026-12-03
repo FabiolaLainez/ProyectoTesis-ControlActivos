@@ -29,7 +29,7 @@ public sealed class DepreciacionIntegrationTests : IntegrationTestBase
         await CrearRolAsync("SoloInicioDepreciacion");
 
         var usuario = await CrearUsuarioAsync(
-            "sinpermiso.depreciacion@empresa.local",
+            "sinpermiso.depreciacion@hospitalbendana.com",
             "Clave123!",
             debeCambiarPassword: false,
             "SoloInicioDepreciacion");
@@ -275,7 +275,7 @@ public sealed class DepreciacionIntegrationTests : IntegrationTestBase
         // Un único campo de búsqueda, igual que el módulo de activos.
         Assert.Contains("name=\"Busqueda\"", html);
         Assert.Contains("name=\"PageSize\"", html);
-        Assert.Contains("placeholder=\"Código, modelo, serie, marca o departamento\"", html);
+        Assert.Contains("placeholder=\"Por código, nombre, modelo, serie, marca o departamento\"", html);
         Assert.Contains("filtros-card", html);
 
         // Cada equipo permite depreciarlo, ver su historial o imprimir su
@@ -362,16 +362,19 @@ public sealed class DepreciacionIntegrationTests : IntegrationTestBase
         Assert.Contains("Nueva depreciación", htmlListado);
         Assert.Contains("nueva=true", htmlListado);
 
-        // El botón abre un formulario vacío con el desplegable para elegir equipo.
+        // El botón abre un formulario vacío con el campo de autocompletado
+        // para elegir equipo escribiendo el código o el nombre.
         var nueva = await Client.GetAsync("/Depreciacion?nueva=true");
         var htmlNueva = await nueva.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, nueva.StatusCode);
         Assert.Contains("id=\"formDepreciacion\"", htmlNueva);
-        Assert.Contains("id=\"codigoEquipo\"", htmlNueva);
+        Assert.Contains("id=\"filtroEquipo\"", htmlNueva);
         Assert.Contains("name=\"Depreciacion.CodigoActivo\"", htmlNueva);
-        Assert.Contains("Seleccione un equipo", htmlNueva);
-        Assert.Contains("371 · Monitor de signos vitales", htmlNueva);
+        Assert.Contains("Escriba el código o el nombre del equipo", htmlNueva);
+        Assert.Contains("id=\"datosEquipos\"", htmlNueva);
+        Assert.Contains("value=\"371\"", htmlNueva);
+        Assert.Contains("Monitor de signos vitales", htmlNueva);
     }
 
     [Fact]
@@ -994,7 +997,7 @@ public sealed class DepreciacionIntegrationTests : IntegrationTestBase
 
     private async Task IniciarSesionComoAdministradorAsync()
     {
-        var email = "admin.depreciacion@empresa.local";
+        var email = "admin.depreciacion@hospitalbendana.com";
         var usuario = await CrearUsuarioAsync(
             email,
             "Clave123!",

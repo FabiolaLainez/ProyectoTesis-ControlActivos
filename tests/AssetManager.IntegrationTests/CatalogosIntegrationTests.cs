@@ -373,7 +373,7 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
 
     private async Task IniciarSesionComoAdministradorAsync()
     {
-        var email = "admin.catalogos@empresa.local";
+        var email = "admin.catalogos@hospitalbendana.com";
         var usuario = await CrearUsuarioAsync(
             email,
             "Clave123!",

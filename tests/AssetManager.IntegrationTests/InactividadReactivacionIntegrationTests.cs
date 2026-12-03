@@ -13,19 +13,19 @@ public sealed class InactividadReactivacionIntegrationTests : IntegrationTestBas
     public async Task Desactiva_usuarios_inactivos_y_excluye_administradores()
     {
         var inactivo = await CrearUsuarioAsync(
-            "inactivo@empresa.local",
+            "inactivo@hospitalbendana.com",
             "Clave123!",
             debeCambiarPassword: false,
             RolesSistema.Consulta);
 
         var reciente = await CrearUsuarioAsync(
-            "reciente@empresa.local",
+            "reciente@hospitalbendana.com",
             "Clave123!",
             debeCambiarPassword: false,
             RolesSistema.Consulta);
 
         var administrador = await CrearUsuarioAsync(
-            "admin.inactivo@empresa.local",
+            "admin.inactivo@hospitalbendana.com",
             "Clave123!",
             debeCambiarPassword: false,
             RolesSistema.Administrador);
@@ -63,7 +63,7 @@ public sealed class InactividadReactivacionIntegrationTests : IntegrationTestBas
     public async Task Reactiva_cuenta_con_el_codigo_enviado_por_correo()
     {
         var usuario = await CrearUsuarioAsync(
-            "reactivar@empresa.local",
+            "reactivar@hospitalbendana.com",
             "Clave123!",
             debeCambiarPassword: false,
             RolesSistema.Consulta);
@@ -118,7 +118,7 @@ public sealed class InactividadReactivacionIntegrationTests : IntegrationTestBas
     public async Task Rechaza_codigo_incorrecto_y_mantiene_la_cuenta_desactivada()
     {
         var usuario = await CrearUsuarioAsync(
-            "codigo.incorrecto@empresa.local",
+            "codigo.incorrecto@hospitalbendana.com",
             "Clave123!",
             debeCambiarPassword: false,
             RolesSistema.Consulta);
@@ -160,7 +160,7 @@ public sealed class InactividadReactivacionIntegrationTests : IntegrationTestBas
     public async Task No_envia_codigo_a_cuentas_desactivadas_por_un_administrador()
     {
         var usuario = await CrearUsuarioAsync(
-            "desactivada.manual@empresa.local",
+            "desactivada.manual@hospitalbendana.com",
             "Clave123!",
             debeCambiarPassword: false,
             RolesSistema.Consulta);

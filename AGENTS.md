@@ -1,9 +1,10 @@
 # AGENTS.md — AssetManager
 
-Aplicación MVC on-premise para el control de activos fijos. Este repositorio contiene
-únicamente la **Fase 1**: login, usuarios, roles/permisos, configuración general y
-auditoría. No implementar entidades ni pantallas de activos, categorías, fotos,
-asignaciones, mantenimientos, notificaciones, reportes o importación Excel.
+Aplicación MVC on-premise para el control de activos fijos. El repositorio incluye la
+**Fase 1** completa (login, usuarios, roles/permisos, configuración general y auditoría)
+y los módulos de activos, catálogos y depreciación, más el **sistema de notificaciones
+de fin de vida útil**. No implementar sin instrucción explícita: asignaciones,
+mantenimientos, reportes ni importación Excel.
 
 ## Estructura
 
@@ -91,15 +92,28 @@ Claves principales en `src/AssetManager.Web/appsettings.json`:
 | `Seguridad:MaxIntentosCodigoReactivacion` | Intentos permitidos del código de reactivación (5) |
 | `Email:Proveedor` | Proveedor de envío: `Smtp` o `Archivo` (guarda en `Email:CarpetaLocal`) |
 | `Email:Host` | Servidor SMTP; obligatorio si `Email:Proveedor` es `Smtp` |
-| `Email:Port` / `Email:Usuario` / `Email:Password` | Credenciales SMTP |
+| `Email:Port` / `Email:Usuario` | Credenciales SMTP |
+| `Email:Password` | Respaldo de la contraseña SMTP; **la contraseña real vive en la tabla `CredencialesSmtp`** (Id=1, fuera de Git y de la auditoría) |
 | `Email:Remitente` / `Email:NombreRemitente` | Remitente de los correos del sistema |
-| `Email:UsarSsl` | Cifrado SSL del servidor SMTP (`true`) |
+| `Email:UsarTls` | Cifrado TLS (STARTTLS) del servidor SMTP (`true`; obligatorio en el587) |
 | `Email:CarpetaLocal` | Carpeta de respaldo cuando no hay SMTP (`App_Data/correos`) |
-| `Seed:AdminEmail` | Administrador inicial (`admin@empresa.local`) |
+| `Notificaciones:GeneracionAutomatica` | Activa la generación diaria de alertas de baja (`true`) |
+| `Notificaciones:UrlBase` | URL base para los enlaces de autorización de los correos |
+| `Seed:AdminEmail` | Administrador inicial (`admin@hospitalbendana.com`) |
 | `Seed:AdminPassword` | Contraseña temporal (`Admin123!`; cambiar en producción) |
 
 El administrador inicial debe cambiar la contraseña en el primer acceso. Los usuarios
 y claves reales no deben versionarse en `appsettings.Production.json`.
+
+**Contraseña SMTP**: la contraseña del usuario de correo se guarda en la tabla
+**`CredencialesSmtp`** (registro único `Id = 1`), nunca en `appsettings.json` ni en
+Git. La tabla **no** implementa `IAuditable` para que la contraseña no aparezca en la
+bitácora de auditoría. `Email:Password` queda vacío y solo actúa como respaldo. Para
+cambiarla:
+
+```sql
+UPDATE CredencialesSmtp SET Password = 'nueva-contraseña', FechaModificacion = SYSUTCDATETIME() WHERE Id = 1;
+```
 
 En **Configuración general** el logo se sube como archivo (PNG/JPG/GIF/WEBP, máximo 2 MB)
 y se guarda en `wwwroot/uploads/logos`. `ImagenesPath` sigue existiendo en la entidad como
@@ -121,6 +135,36 @@ gestionarán desde el catálogo de activos. La empresa inicial del seed es `Hosp
   administrador desactiva una cuenta manualmente, debe activarla desde **Usuarios**.
 - El código nunca se escribe en logs ni en auditoría. Si `Email:Proveedor` es `Archivo`,
   el correo completo se guarda en `Email:CarpetaLocal` (fuera de `wwwroot`) para pruebas.
+
+## Notificaciones de fin de vida útil
+
+- **Fecha de fin** = `FechaFactura + AniosVidaUtil` (años configurables en
+  **Configuración general**, por defecto 5); se ignora el registro de depreciación.
+- `NotificacionHostedService` revisa a los ~20 segundos de iniciar y luego cada 24 horas
+  (deshabilitable con `Notificaciones:GeneracionAutomatica`). Genera **una sola alerta
+  por activo** cuando faltan 30 días o menos para la fecha de fin (o si ya pasó),
+  excluyendo activos sin `FechaFactura` y los que ya están en estado `Baja`.
+- El correo sale a `ConfiguracionGeneral.EmailsNotificacionBajas` (jefes de área,
+  etapa 1) y `EmailsEncargadoAf` (etapa 2), listas separadas por `;` o `,`.
+  Primero se persiste la constancia y después se intenta el envío.
+- **Autorización de baja en cascada** (`EstadosAutorizacion`):
+  `Pendiente` (jefe de área) → `PendienteEncargado` (encargado AF) → `Autorizada`
+  o `Rechazada` (con motivo). Cada etapa envía su correo con enlace a
+  `Notificaciones:UrlBase/Notificaciones/Detalle/{id}`; quien aprueba queda registrado
+  con nombre, correo y fecha. El permiso `Notificaciones.Autorizar` se asigna en el
+  seed a los roles **Jefe de departamento** y **Encargado AF**; la validación de etapa
+  es `EstadosAutorizacion.ValidarEtapa` (unit-testeada). La baja final del activo no
+  queda bloqueada: la realiza el encargado AF desde el catálogo.
+- **Pantalla Notificaciones** (`NotificacionesController`): listado paginado con
+  filtros (correo y autorización) estilo auditoría, detalle con el mensaje enviado,
+  panel de autorización (Aprobar/Rechazar) y botón **Reenviar correo**.
+  Permisos: `Notificaciones.Ver` para consultar, `Notificaciones.Editar` para
+  reenviar y `Notificaciones.Autorizar` para aprobar/rechazar.
+- **Campana en la barra superior**: contador de alertas activas (el activo aún no se
+  dio de baja) con desplegable de las 5 más urgentes.
+- La entidad `Notificacion` es un snapshot sin clave foránea (igual que `Depreciacion`)
+  y **no** implementa `IAuditable` para no llenar la bitácora de auditoría; las
+  decisiones de autorización sí se registran manualmente con `IAuditoriaService`.
 
 ## Convenciones de código
 
@@ -173,10 +217,14 @@ dotnet test tests/AssetManager.IntegrationTests/AssetManager.IntegrationTests.cs
   SQLite.
 - Para formularios usan tokens antiforgery extraídos del HTML.
 - Cubren login correcto/fallido/bloqueado, acceso autorizado/denegado, CRUD auditado,
-  auditoría de configuración, invalidación de caché, desactivación por inactividad y
-  reactivación mediante código enviado por correo (con un `IEmailSender` de prueba).
+  auditoría de configuración, invalidación de caché, desactivación por inactividad,
+  reactivación mediante código enviado por correo (con un `IEmailSender` de prueba)
+  y el flujo de notificaciones de baja (generación, pantalla, reenvío, permisos,
+  autorización en cascada y rechazo con motivo).
 - Las pruebas unitarias cubren política de contraseñas, bloqueo, caché de permisos,
-  interceptor de auditoría, validación de `ImagenesPath` y del código de reactivación.
+  interceptor de auditoría, validación de `ImagenesPath` y del código de reactivación,
+  la calculadora de vida útil, el servicio de notificaciones, las etapas de
+  autorización y el validador de configuración (años de vida útil y listas de correos).
 
 ## Notas para agentes
 

@@ -29,7 +29,7 @@ public sealed class ActivosIntegrationTests : IntegrationTestBase
         await CrearRolAsync("SoloInicioActivos");
 
         var usuario = await CrearUsuarioAsync(
-            "sinpermiso.activos@empresa.local",
+            "sinpermiso.activos@hospitalbendana.com",
             "Clave123!",
             debeCambiarPassword: false,
             "SoloInicioActivos");
@@ -601,7 +601,7 @@ public sealed class ActivosIntegrationTests : IntegrationTestBase
 
     private async Task IniciarSesionComoAdministradorAsync()
     {
-        var email = "admin.activos@empresa.local";
+        var email = "admin.activos@hospitalbendana.com";
         var usuario = await CrearUsuarioAsync(
             email,
             "Clave123!",

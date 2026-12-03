@@ -49,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped<IRolService, RolService>();
         services.AddScoped<IActivoService, ActivoService>();
         services.AddScoped<IDepreciacionService, DepreciacionService>();
+        services.AddScoped<INotificacionService, NotificacionService>();
         services.AddScoped<ICatalogoService, CatalogoService>();
         services.AddScoped<IQueryHandler<DetalleActivoQuery, DetalleActivoDto?>, DetalleActivoHandler>();
         services.AddSingleton<IDirectorioService, DirectorioService>();
@@ -58,6 +59,7 @@ public static class DependencyInjection
         services.AddScoped<IEmailSender, EmailSender>();
         services.AddScoped<IUsuarioInactividadService, UsuarioInactividadService>();
         services.AddHostedService<InactividadHostedService>();
+        services.AddHostedService<NotificacionHostedService>();
 
         return services;
     }

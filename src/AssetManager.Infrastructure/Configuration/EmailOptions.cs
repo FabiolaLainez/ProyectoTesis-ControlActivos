@@ -26,11 +26,16 @@ public sealed class EmailOptions
 
     public string? Password { get; set; }
 
-    public string Remitente { get; set; } = "no-responder@empresa.local";
+    public string Remitente { get; set; } = "no-responder@hospitalbendana.com";
 
     public string NombreRemitente { get; set; } = "AHISA-ACTIVOS";
 
-    public bool UsarSsl { get; set; } = true;
+    /// <summary>
+    /// Habilita STARTTLS (cifrado TLS) en la conexión SMTP. Es obligatorio en
+    /// el puerto587 de Office365; con <c>false</c> el envío va en texto plano
+    /// y el servidor lo rechaza.
+    /// </summary>
+    public bool UsarTls { get; set; } = true;
 
     /// <summary>Carpeta donde se guardan los correos cuando no hay SMTP configurado.</summary>
     public string CarpetaLocal { get; set; } = "App_Data/correos";

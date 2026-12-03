@@ -70,7 +70,32 @@ public static class DbSeeder
             });
         }
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Dos instancias arrancaron al mismo tiempo y otra insertó los
+            // mismos permisos: se descartan los cambios locales y solo se
+            // actualizan las descripciones de los registros ya existentes.
+            dbContext.ChangeTracker.Clear();
+
+            var actuales = await dbContext.Permisos
+                .ToDictionaryAsync(p => p.Clave, StringComparer.OrdinalIgnoreCase, cancellationToken);
+
+            foreach (var definicion in PermisosSistema.Catalogo)
+            {
+                if (actuales.TryGetValue(definicion.Clave, out var existente))
+                {
+                    existente.Modulo = definicion.Modulo;
+                    existente.Accion = definicion.Accion;
+                    existente.Descripcion = definicion.Descripcion;
+                }
+            }
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
     }
 
     private static async Task SembrarConfiguracionAsync(
@@ -178,7 +203,9 @@ public static class DbSeeder
         var roles = new[]
         {
             (Nombre: RolesSistema.Administrador, Descripcion: "Acceso completo al sistema"),
-            (Nombre: RolesSistema.Consulta, Descripcion: "Acceso de solo lectura a todos los módulos")
+            (Nombre: RolesSistema.Consulta, Descripcion: "Acceso de solo lectura a todos los módulos"),
+            (Nombre: RolesSistema.JefeDepartamento, Descripcion: "Acceso de solo lectura a todos los módulos"),
+            (Nombre: RolesSistema.EncargadoAf, Descripcion: "Acceso de solo lectura a todos los módulos")
         };
 
         foreach (var (nombre, descripcion) in roles)
@@ -206,20 +233,44 @@ public static class DbSeeder
         var administrador = await roleManager.FindByNameAsync(RolesSistema.Administrador)
             ?? throw new InvalidOperationException("El rol Administrador no existe.");
 
-        var consulta = await roleManager.FindByNameAsync(RolesSistema.Consulta)
-            ?? throw new InvalidOperationException("El rol Consulta no existe.");
-
         await AsignarPermisosAsync(
             dbContext,
             administrador.Id,
             permisos.Select(p => p.Id).ToList(),
             cancellationToken);
 
-        await AsignarPermisosAsync(
-            dbContext,
-            consulta.Id,
-            permisos.Where(p => p.Accion == AccionesPermiso.Ver).Select(p => p.Id).ToList(),
-            cancellationToken);
+        var rolesSoloLectura = new[]
+        {
+            RolesSistema.Consulta,
+            RolesSistema.JefeDepartamento,
+            RolesSistema.EncargadoAf
+        };
+
+        foreach (var nombreRol in rolesSoloLectura)
+        {
+            var rolSoloLectura = await roleManager.FindByNameAsync(nombreRol)
+                ?? throw new InvalidOperationException($"El rol '{nombreRol}' no existe.");
+
+            var deseados = permisos
+                .Where(p => p.Accion == AccionesPermiso.Ver)
+                .Select(p => p.Id)
+                .ToList();
+
+            // Jefes de área y encargado AF participan en la autorización en cascada.
+            if (nombreRol == RolesSistema.JefeDepartamento || nombreRol == RolesSistema.EncargadoAf)
+            {
+                deseados.AddRange(
+                    permisos
+                        .Where(p => p.Accion == AccionesPermiso.Autorizar)
+                        .Select(p => p.Id));
+            }
+
+            await AsignarPermisosAsync(
+                dbContext,
+                rolSoloLectura.Id,
+                deseados,
+                cancellationToken);
+        }
     }
 
     private static async Task AsignarPermisosAsync(
@@ -240,13 +291,22 @@ public static class DbSeeder
             return;
         }
 
-        dbContext.RolesPermisos.AddRange(faltantes.Select(permisoId => new RolPermiso
+        try
         {
-            RolId = rolId,
-            PermisoId = permisoId
-        }));
+            dbContext.RolesPermisos.AddRange(faltantes.Select(permisoId => new RolPermiso
+            {
+                RolId = rolId,
+                PermisoId = permisoId
+            }));
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Otra instancia asignó los mismos permisos en paralelo: no hay
+            // nada pendiente que guardar.
+            dbContext.ChangeTracker.Clear();
+        }
     }
 
     private static async Task SembrarAdministradorAsync(
@@ -257,7 +317,7 @@ public static class DbSeeder
     {
         var userManager = proveedor.GetRequiredService<UserManager<ApplicationUser>>();
 
-        var email = configuration["Seed:AdminEmail"] ?? "admin@empresa.local";
+        var email = configuration["Seed:AdminEmail"] ?? "admin@hospitalbendana.com";
         var password = configuration["Seed:AdminPassword"] ?? PasswordAdministradorPredeterminada;
 
         var usuario = await userManager.FindByEmailAsync(email);

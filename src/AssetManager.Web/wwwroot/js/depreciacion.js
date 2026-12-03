@@ -6,6 +6,124 @@
     return;
   }
 
+  // Autocompletado del selector de equipos: un solo campo donde se escribe
+  // el código o el nombre y se elige el equipo de la lista de resultados.
+  const campoEquipo = document.getElementById('filtroEquipo');
+  const listaEquipos = document.getElementById('listaEquipos');
+  const codigoEquipo = document.getElementById('Depreciacion_CodigoActivo');
+  const datosEquipos = document.getElementById('datosEquipos');
+
+  if (campoEquipo && listaEquipos && codigoEquipo && datosEquipos) {
+    const equipos = Array.from(datosEquipos.options)
+      .filter((opcion) => opcion.value)
+      .map((opcion) => {
+        const nombre = opcion.textContent.trim();
+        return {
+          codigo: opcion.value,
+          nombre: nombre,
+          texto: `${opcion.value} · ${nombre}`.toLowerCase(),
+        };
+      });
+
+    let coincidencias = [];
+
+    function cerrarLista() {
+      listaEquipos.classList.add('d-none');
+      campoEquipo.setAttribute('aria-expanded', 'false');
+    }
+
+    function seleccionarEquipo(equipo) {
+      codigoEquipo.value = equipo.codigo;
+      campoEquipo.value = `${equipo.codigo} · ${equipo.nombre}`;
+      cerrarLista();
+
+      const validacion = document.querySelector(
+        '[data-valmsg-for="Depreciacion.CodigoActivo"]');
+
+      if (validacion) {
+        validacion.textContent = '';
+      }
+    }
+
+    function pintarLista(termino) {
+      coincidencias = equipos.filter((equipo) => equipo.texto.includes(termino));
+      listaEquipos.textContent = '';
+
+      if (coincidencias.length === 0) {
+        const vacio = document.createElement('div');
+        vacio.className = 'list-group-item text-muted';
+        vacio.textContent = 'No se encontraron equipos';
+        listaEquipos.appendChild(vacio);
+      } else {
+        coincidencias.forEach((equipo) => {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className =
+            'list-group-item list-group-item-action d-flex justify-content-between align-items-center';
+
+          const codigo = document.createElement('span');
+          codigo.className = 'fw-semibold';
+          codigo.textContent = equipo.codigo;
+
+          const nombre = document.createElement('span');
+          nombre.className = 'text-muted text-truncate ms-2';
+          nombre.style.maxWidth = '18rem';
+          nombre.textContent = equipo.nombre;
+
+          item.append(codigo, nombre);
+
+          // Evita que el campo pierda el foco antes del clic.
+          item.addEventListener('mousedown', (evento) => evento.preventDefault());
+          item.addEventListener('click', () => seleccionarEquipo(equipo));
+          listaEquipos.appendChild(item);
+        });
+      }
+
+      listaEquipos.classList.remove('d-none');
+      campoEquipo.setAttribute('aria-expanded', 'true');
+    }
+
+    campoEquipo.addEventListener('focus', () => {
+      pintarLista(campoEquipo.value.trim().toLowerCase());
+    });
+
+    campoEquipo.addEventListener('input', () => {
+      // Si el texto ya no corresponde al equipo elegido, se limpia la
+      // selección para que el formulario no envíe un equipo distinto del
+      // que se muestra.
+      const elegido = equipos.find((equipo) => equipo.codigo === codigoEquipo.value);
+
+      if (!elegido || campoEquipo.value.trim().toLowerCase() !== elegido.texto) {
+        codigoEquipo.value = '';
+      }
+
+      pintarLista(campoEquipo.value.trim().toLowerCase());
+    });
+
+    campoEquipo.addEventListener('keydown', (evento) => {
+      if (evento.key === 'Escape') {
+        cerrarLista();
+        return;
+      }
+
+      // Con la lista abierta, Enter elige la primera coincidencia en lugar
+      // de enviar el formulario.
+      if (evento.key === 'Enter'
+          && !listaEquipos.classList.contains('d-none')
+          && coincidencias.length > 0) {
+        evento.preventDefault();
+        seleccionarEquipo(coincidencias[0]);
+      }
+    });
+
+    document.addEventListener('click', (evento) => {
+      if (!campoEquipo.contains(evento.target)
+          && !listaEquipos.contains(evento.target)) {
+        cerrarLista();
+      }
+    });
+  }
+
   const valorAdquisicion = document.getElementById('Depreciacion_ValorAdquisicion');
   const fechaInicio = document.getElementById('Depreciacion_FechaInicioDepreciacion');
   const fechaFinal = document.getElementById('Depreciacion_FechaFinalDepreciacion');

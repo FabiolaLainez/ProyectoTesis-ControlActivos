@@ -27,6 +27,7 @@ public static class AccionesPermiso
     public const string Crear = "Crear";
     public const string Editar = "Editar";
     public const string Eliminar = "Eliminar";
+    public const string Autorizar = "Autorizar";
 }
 
 public sealed record PermisoDefinicion(string Clave, string Modulo, string Accion, string Descripcion);
@@ -58,6 +59,8 @@ public static class PermisosSistema
     public const string AsignacionesVer = "Asignaciones.Ver";
     public const string MantenimientosVer = "Mantenimientos.Ver";
     public const string NotificacionesVer = "Notificaciones.Ver";
+    public const string NotificacionesEditar = "Notificaciones.Editar";
+    public const string NotificacionesAutorizar = "Notificaciones.Autorizar";
     public const string ReportesVer = "Reportes.Ver";
     public const string ImportacionVer = "Importacion.Ver";
 
@@ -127,7 +130,8 @@ public static class PermisosSistema
 
         Agregar(catalogo, ModulosPermiso.Notificaciones, [
             (AccionesPermiso.Ver, "Consultar notificaciones"),
-            (AccionesPermiso.Editar, "Gestionar notificaciones")
+            (AccionesPermiso.Editar, "Gestionar notificaciones"),
+            (AccionesPermiso.Autorizar, "Aprobar o rechazar las bajas de activos")
         ]);
 
         Agregar(catalogo, ModulosPermiso.Reportes, [
@@ -158,4 +162,6 @@ public static class RolesSistema
 {
     public const string Administrador = "Administrador";
     public const string Consulta = "Consulta";
+    public const string JefeDepartamento = "Jefe de departamento";
+    public const string EncargadoAf = "Encargado AF";
 }

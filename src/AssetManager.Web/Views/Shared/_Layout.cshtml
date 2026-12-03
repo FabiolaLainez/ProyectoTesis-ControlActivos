@@ -1,5 +1,6 @@
 ﻿@inject IConfiguracionService ConfiguracionService
 @inject IPermisoService PermisoService
+@inject INotificacionService NotificacionService
 @{
     var configuracion = await ConfiguracionService.ObtenerAsync();
     var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -19,6 +20,22 @@
         && await PermisoService.TienePermisoAsync(usuarioId, PermisosSistema.ConfiguracionVer);
     var puedeAuditoria = usuarioId is not null
         && await PermisoService.TienePermisoAsync(usuarioId, PermisosSistema.AuditoriaVer);
+    var puedeNotificaciones = usuarioId is not null
+        && await PermisoService.TienePermisoAsync(usuarioId, PermisosSistema.NotificacionesVer);
+
+    // Resumen para la campana de alertas de la barra superior.
+    var alertas = puedeNotificaciones
+        ? await NotificacionService.ObtenerResumenAlertasAsync()
+        : null;
+
+    string TextoDiasAlerta(int dias) => dias switch
+    {
+        < -1 => $"Vencido hace {Math.Abs(dias)} días",
+        -1 => "Vencido hace 1 día",
+        0 => "Vence hoy",
+        1 => "Falta 1 día",
+        _ => $"Faltan {dias} días"
+    };
     var puedeActivos = usuarioId is not null
         && await PermisoService.TienePermisoAsync(usuarioId, PermisosSistema.ActivosVer);
 
@@ -176,7 +193,7 @@
                         }
                     }
 
-                    @if (puedeAuditoria || puedeConfiguracion || puedeUsuarios || puedeRoles)
+                    @if (puedeAuditoria || puedeNotificaciones || puedeConfiguracion || puedeUsuarios || puedeRoles)
                     {
                         <div class="nav-section">Sistema</div>
 
@@ -184,6 +201,13 @@
                         {
                             <a class="nav-link @ClaseActiva("Auditoria")" asp-controller="Auditoria" asp-action="Index">
                                 <span class="nav-icon" aria-hidden="true"><i class="bi bi-clock-history"></i></span> Auditoría
+                            </a>
+                        }
+
+                        @if (puedeNotificaciones)
+                        {
+                            <a class="nav-link @ClaseActiva("Notificaciones")" asp-controller="Notificaciones" asp-action="Index">
+                                <span class="nav-icon" aria-hidden="true"><i class="bi bi-bell"></i></span> Notificaciones
                             </a>
                         }
 
@@ -256,6 +280,67 @@
                     <span class="text-truncate">@ViewData["Title"]</span>
                 </div>
                 <div class="topbar-company text-truncate d-none d-sm-block">@configuracion.NombreEmpresa</div>
+                @if (alertas is not null)
+                {
+                    <div class="dropdown">
+                        <button type="button"
+                                class="btn btn-icon btn-outline-secondary position-relative"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                aria-label="Alertas de fin de vida útil: @alertas.Total"
+                                title="Alertas de fin de vida útil">
+                            <i class="bi @(alertas.Total > 0 ? "bi-bell-fill" : "bi-bell")" aria-hidden="true"></i>
+                            @if (alertas.Total > 0)
+                            {
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-danger">
+                                    @alertas.Total
+                                    <span class="visually-hidden">alertas pendientes</span>
+                                </span>
+                            }
+                        </button>
+
+                        <div class="dropdown-menu dropdown-menu-end" style="min-width: 22rem;">
+                            <h6 class="dropdown-header">Alertas de fin de vida útil (@alertas.Total)</h6>
+
+                            @if (alertas.Total == 0)
+                            {
+                                <p class="px-3 py-2 mb-0 text-muted small">
+                                    No hay alertas pendientes: ningún activo está próximo a su fin de vida útil.
+                                </p>
+                            }
+                            else
+                            {
+                                @foreach (var alerta in alertas.Recientes)
+                                {
+                                    <a class="dropdown-item d-block py-2"
+                                       asp-controller="Notificaciones" asp-action="Detalle"
+                                       asp-route-id="@alerta.NotificacionId">
+                                        <span class="fw-semibold">@alerta.CodigoActivo</span>
+                                        <span class="text-muted small d-block text-truncate" style="max-width: 20rem;">@(alerta.DescripcionActivo ?? "—")</span>
+                                        <span class="small @(alerta.DiasRestantes < 0 ? "text-danger" : "text-warning")">
+                                            <i class="bi @(alerta.DiasRestantes < 0 ? "bi-exclamation-triangle-fill" : "bi-clock-history")" aria-hidden="true"></i>
+                                            @TextoDiasAlerta(alerta.DiasRestantes)
+                                        </span>
+                                    </a>
+                                }
+
+                                @if (alertas.Total > alertas.Recientes.Count)
+                                {
+                                    <div class="dropdown-divider"></div>
+                                    <span class="dropdown-item-text small text-muted">
+                                        …y @(alertas.Total - alertas.Recientes.Count) alerta(s) más
+                                    </span>
+                                }
+                            }
+
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item" asp-controller="Notificaciones" asp-action="Index">
+                                <i class="bi bi-list-check me-1" aria-hidden="true"></i>Ver todas las notificaciones
+                            </a>
+                        </div>
+                    </div>
+                }
+
                 <button type="button" class="btn btn-icon btn-outline-secondary topbar-theme"
                         data-theme-toggle aria-pressed="false"
                         aria-label="Cambiar a tema oscuro" title="Cambiar a tema oscuro">

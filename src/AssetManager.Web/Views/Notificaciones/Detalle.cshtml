@@ -1,0 +1,248 @@
+@model NotificacionDetalleDto
+@inject IPermisoService PermisoService
+@{
+    ViewData["Title"] = "Detalle de notificación";
+    var usuarioActualId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var puedeReenviar = usuarioActualId is not null
+        && await PermisoService.TienePermisoAsync(usuarioActualId, PermisosSistema.NotificacionesEditar);
+    var puedeAutorizar = usuarioActualId is not null
+        && await PermisoService.TienePermisoAsync(usuarioActualId, PermisosSistema.NotificacionesAutorizar);
+
+    var esAdministrador = User.IsInRole(RolesSistema.Administrador);
+    var esJefe = User.IsInRole(RolesSistema.JefeDepartamento);
+    var esEncargado = User.IsInRole(RolesSistema.EncargadoAf);
+
+    // Solo se muestran los botones en la etapa que corresponde al rol actual.
+    var enEtapaActual = Model.EstadoAutorizacion switch
+    {
+        EstadosAutorizacion.Pendiente => esJefe || esAdministrador,
+        EstadosAutorizacion.PendienteEncargado => esEncargado || esAdministrador,
+        _ => false
+    };
+    var mostrarAcciones = puedeAutorizar && enEtapaActual;
+
+    string ColorEstado(string estado) => estado switch
+    {
+        EstadosEnvioNotificacion.Enviada => "text-bg-success",
+        EstadosEnvioNotificacion.Error => "text-bg-danger",
+        EstadosEnvioNotificacion.Pendiente => "text-bg-warning",
+        _ => "text-bg-light border"
+    };
+
+    string ColorAutorizacion(string estado) => estado switch
+    {
+        EstadosAutorizacion.Pendiente => "text-bg-warning",
+        EstadosAutorizacion.PendienteEncargado => "text-bg-info",
+        EstadosAutorizacion.Autorizada => "text-bg-success",
+        EstadosAutorizacion.Rechazada => "text-bg-danger",
+        _ => "text-bg-light border"
+    };
+
+    string EtapaAutorizacion(string estado) => estado switch
+    {
+        EstadosAutorizacion.Pendiente => "Pendiente: jefe de área",
+        EstadosAutorizacion.PendienteEncargado => "Pendiente: encargado AF",
+        EstadosAutorizacion.Autorizada => "Autorizada (2 de 2)",
+        EstadosAutorizacion.Rechazada => "Rechazada",
+        _ => estado
+    };
+
+    var dias = Model.DiasRestantesGeneracion;
+    var mensajeDias = dias >= 0
+        ? $"Faltaban {dias} días para el fin de la vida útil al generarse la alerta."
+        : $"La fecha de fin de vida útil pasó hace {Math.Abs(dias)} días y el activo no se ha dado de baja.";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 mb-1">
+            Notificación de fin de vida útil
+            <span class="badge @ColorEstado(Model.EstadoEnvio) fs-6">@Model.EstadoEnvio</span>
+            <span class="badge @ColorAutorizacion(Model.EstadoAutorizacion) fs-6">@EtapaAutorizacion(Model.EstadoAutorizacion)</span>
+        </h1>
+        <p class="text-muted mb-0">Generada el @Formato.FechaHora(Model.FechaGeneracion) · @mensajeDias</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver al listado
+        </a>
+        @if (puedeReenviar)
+        {
+            <form asp-action="Reenviar" asp-route-id="@Model.Id" method="post" class="d-inline">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-envelope-arrow-up me-1" aria-hidden="true"></i>Reenviar correo
+                </button>
+            </form>
+        }
+    </div>
+</div>
+
+@if (Model.EstadoEnvio == EstadosEnvioNotificacion.Error && !string.IsNullOrWhiteSpace(Model.ErrorEnvio))
+{
+    <div class="alert alert-danger" role="alert">
+        <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>@Model.ErrorEnvio
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">Activo notificado</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Código</dt>
+                    <dd class="col-sm-8">@Model.CodigoActivo</dd>
+
+                    <dt class="col-sm-4">Equipo</dt>
+                    <dd class="col-sm-8">@(Model.DescripcionActivo ?? "—")</dd>
+
+                    <dt class="col-sm-4">Departamento</dt>
+                    <dd class="col-sm-8">@(Model.CentroCostosDepartamento ?? "—")</dd>
+
+                    <dt class="col-sm-4">Responsable</dt>
+                    <dd class="col-sm-8">@(Model.Responsable ?? "—")</dd>
+
+                    <dt class="col-sm-4">Estado del activo</dt>
+                    <dd class="col-sm-8">@Model.EstadoActivo</dd>
+
+                    <dt class="col-sm-4">Fecha de factura</dt>
+                    <dd class="col-sm-8">@(Model.FechaFactura?.ToString("dd/MM/yyyy") ?? "—")</dd>
+
+                    <dt class="col-sm-4">Fin de vida útil</dt>
+                    <dd class="col-sm-8">@Model.FechaFinVidaUtil.ToString("dd/MM/yyyy")</dd>
+
+                    <dt class="col-sm-4">Catálogo</dt>
+                    <dd class="col-sm-8">
+                        <a asp-controller="Activos" asp-action="Detalle" asp-route-codigo="@Model.CodigoActivo">
+                            Ver el activo para darlo de baja
+                        </a>
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">Envío del correo</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Destinatarios</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.Destinatarios) ? "Sin destinatarios configurados" : Model.Destinatarios)</dd>
+
+                    <dt class="col-sm-4">Fecha de envío</dt>
+                    <dd class="col-sm-8">@Formato.FechaHora(Model.FechaEnvio)</dd>
+
+                    <dt class="col-sm-4">Intentos</dt>
+                    <dd class="col-sm-8">@Model.Intentos</dd>
+
+                    <dt class="col-sm-4">Tipo</dt>
+                    <dd class="col-sm-8">Fin de vida útil</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Autorización de baja (flujo en cascada)</span>
+        <span class="badge @ColorAutorizacion(Model.EstadoAutorizacion)">@EtapaAutorizacion(Model.EstadoAutorizacion)</span>
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            @if (Model.FechaSolicitud.HasValue)
+            {
+                <dt class="col-sm-4">Solicitud enviada</dt>
+                <dd class="col-sm-8">@Formato.FechaHora(Model.FechaSolicitud)</dd>
+            }
+
+            @if (Model.JefeApruebaPor is not null)
+            {
+                <dt class="col-sm-4">Etapa 1 · Jefe de área</dt>
+                <dd class="col-sm-8">
+                    @Model.JefeApruebaPor — @Formato.FechaHora(Model.JefeApruebaFecha)
+                </dd>
+            }
+
+            @if (Model.EncargadoApruebaPor is not null)
+            {
+                <dt class="col-sm-4">Etapa 2 · Encargado AF</dt>
+                <dd class="col-sm-8">
+                    @Model.EncargadoApruebaPor — @Formato.FechaHora(Model.EncargadoApruebaFecha)
+                </dd>
+            }
+
+            @if (Model.EstadoAutorizacion == EstadosAutorizacion.Rechazada)
+            {
+                <dt class="col-sm-4">Rechazada por</dt>
+                <dd class="col-sm-8">@Model.RechazoPor — @Formato.FechaHora(Model.RechazoFecha)</dd>
+
+                <dt class="col-sm-4">Motivo</dt>
+                <dd class="col-sm-8">@Model.RechazoMotivo</dd>
+            }
+        </dl>
+
+        @if (mostrarAcciones)
+        {
+            <div class="d-flex flex-column flex-md-row gap-2 mt-3">
+                <form asp-action="Autorizar" asp-route-id="@Model.Id" method="post">
+                    <button type="submit" class="btn btn-success"
+                            onclick="return confirm('¿Aprueba la baja en la etapa actual?');">
+                        <i class="bi bi-check-circle me-1" aria-hidden="true"></i>Aprobar etapa
+                    </button>
+                </form>
+
+                <form asp-action="Rechazar" asp-route-id="@Model.Id" method="post" class="flex-grow-1">
+                    <div class="input-group">
+                        <input name="motivo" class="form-control" maxlength="500" required
+                               placeholder="Motivo de rechazo (obligatorio)" />
+                        <button type="submit" class="btn btn-danger"
+                                onclick="return confirm('¿Rechazar la solicitud de baja?');">
+                            Rechazar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        }
+        else if (Model.EstadoAutorizacion == EstadosAutorizacion.Pendiente)
+        {
+            <p class="text-muted small mt-3 mb-0">
+                <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>
+                Esperando la aprobación del <b>jefe de área</b> (etapa 1 de 2).
+            </p>
+        }
+        else if (Model.EstadoAutorizacion == EstadosAutorizacion.PendienteEncargado)
+        {
+            <p class="text-muted small mt-3 mb-0">
+                <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>
+                Aprobada por el jefe de área; esperando al <b>encargado AF</b> (etapa 2 de 2).
+            </p>
+        }
+        else if (Model.EstadoAutorizacion == EstadosAutorizacion.Autorizada)
+        {
+            <p class="text-success small mt-3 mb-0">
+                <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
+                Autorizada en ambas etapas: el encargado AF debe realizar el chequeo físico y
+                dar de baja el activo desde el catálogo.
+            </p>
+        }
+        else
+        {
+            <p class="text-muted small mt-3 mb-0">
+                <i class="bi bi-x-circle me-1" aria-hidden="true"></i>
+                Solicitud rechazada: el activo permanece operativo.
+            </p>
+        }
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-header fw-semibold">Mensaje enviado</div>
+    <div class="card-body">
+        <p class="fw-semibold mb-2">@Model.Asunto</p>
+        <div class="border rounded p-3 bg-body-tertiary">
+            @Html.Raw(Model.CuerpoHtml)
+        </div>
+    </div>
+</div>

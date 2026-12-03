@@ -1,0 +1,192 @@
+@model NotificacionesIndexViewModel
+@{
+    ViewData["Title"] = "Notificaciones";
+
+    string ColorEstado(string estado) => estado switch
+    {
+        EstadosEnvioNotificacion.Enviada => "text-bg-success",
+        EstadosEnvioNotificacion.Error => "text-bg-danger",
+        EstadosEnvioNotificacion.Pendiente => "text-bg-warning",
+        _ => "text-bg-light border"
+    };
+
+    string ColorAutorizacion(string estado) => estado switch
+    {
+        EstadosAutorizacion.Pendiente => "text-bg-warning",
+        EstadosAutorizacion.PendienteEncargado => "text-bg-info",
+        EstadosAutorizacion.Autorizada => "text-bg-success",
+        EstadosAutorizacion.Rechazada => "text-bg-danger",
+        _ => "text-bg-light border"
+    };
+
+    string EtapaAutorizacion(string estado) => estado switch
+    {
+        EstadosAutorizacion.Pendiente => "Jefe de área",
+        EstadosAutorizacion.PendienteEncargado => "Encargado AF",
+        EstadosAutorizacion.Autorizada => "Autorizada",
+        EstadosAutorizacion.Rechazada => "Rechazada",
+        _ => estado
+    };
+
+    var filtros = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["pageSize"] = Model.Filtro.PageSize.ToString()
+    };
+
+    if (!string.IsNullOrWhiteSpace(Model.Filtro.Texto))
+    {
+        filtros["texto"] = Model.Filtro.Texto;
+    }
+
+    if (!string.IsNullOrWhiteSpace(Model.Filtro.EstadoEnvio))
+    {
+        filtros["estadoEnvio"] = Model.Filtro.EstadoEnvio;
+    }
+
+    if (!string.IsNullOrWhiteSpace(Model.Filtro.EstadoAutorizacion))
+    {
+        filtros["estadoAutorizacion"] = Model.Filtro.EstadoAutorizacion;
+    }
+
+    if (Model.Filtro.Desde.HasValue)
+    {
+        filtros["desde"] = Model.Filtro.Desde.Value.ToString("yyyy-MM-dd");
+    }
+
+    if (Model.Filtro.Hasta.HasValue)
+    {
+        filtros["hasta"] = Model.Filtro.Hasta.Value.ToString("yyyy-MM-dd");
+    }
+
+    var paginacion = new PaginacionViewModel
+    {
+        Page = Model.Resultado.Page,
+        PageSize = Model.Resultado.PageSize,
+        TotalCount = Model.Resultado.TotalCount,
+        Controller = "Notificaciones",
+        Action = "Index",
+        Filtros = filtros
+    };
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 mb-1">Notificaciones</h1>
+        <p class="text-muted mb-0">Historial de alertas de fin de vida útil y correos enviados (constancia de bajas).</p>
+    </div>
+</div>
+
+<div class="card filtros-card mb-3">
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end">
+            <div class="col-6 col-lg-3">
+                <label for="texto" class="form-label">Activo</label>
+                <input id="texto" type="text" name="Texto" value="@Model.Filtro.Texto"
+                       class="form-control" placeholder="Código o descripción" />
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <label for="estadoEnvio" class="form-label">Estado del correo</label>
+                <select id="estadoEnvio" name="EstadoEnvio" class="form-select">
+                    <option value="">Todos</option>
+                    @foreach (var estado in Model.Opciones.EstadosEnvio)
+                    {
+                        <option value="@estado" selected="@(string.Equals(Model.Filtro.EstadoEnvio, estado, StringComparison.OrdinalIgnoreCase))">@estado</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <label for="estadoAutorizacion" class="form-label">Autorización</label>
+                <select id="estadoAutorizacion" name="EstadoAutorizacion" class="form-select">
+                    <option value="">Todas</option>
+                    @foreach (var estado in Model.Opciones.EstadosAutorizacion)
+                    {
+                        <option value="@estado" selected="@(string.Equals(Model.Filtro.EstadoAutorizacion, estado, StringComparison.OrdinalIgnoreCase))">@EtapaAutorizacion(estado)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <label for="desde" class="form-label">Desde</label>
+                <input id="desde" type="date" name="Desde" value="@Model.Filtro.Desde?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <label for="hasta" class="form-label">Hasta</label>
+                <input id="hasta" type="date" name="Hasta" value="@Model.Filtro.Hasta?.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <label for="pageSize" class="form-label">Registros</label>
+                <select id="pageSize" name="PageSize" class="form-select">
+                    <option value="20" selected="@(Model.Filtro.PageSize == 20)">20</option>
+                    <option value="50" selected="@(Model.Filtro.PageSize == 50)">50</option>
+                    <option value="100" selected="@(Model.Filtro.PageSize == 100)">100</option>
+                </select>
+            </div>
+
+            <div class="col-12 d-flex gap-2 mt-2">
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Limpiar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Generada</th>
+                    <th scope="col">Activo</th>
+                    <th scope="col">Fin de vida útil</th>
+                    <th scope="col">Correo</th>
+                    <th scope="col">Autorización</th>
+                    <th scope="col">Destinatarios</th>
+                    <th scope="col" class="text-end">Detalle</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Resultado.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No se encontraron notificaciones.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var notificacion in Model.Resultado.Items)
+                    {
+                        <tr>
+                            <td class="text-nowrap small">@Formato.FechaHora(notificacion.FechaGeneracion)</td>
+                            <td>
+                                <div>
+                                    <a asp-controller="Activos" asp-action="Detalle" asp-route-codigo="@notificacion.CodigoActivo"
+                                       class="fw-semibold text-decoration-none" title="Ver el activo en el catálogo">
+                                        @notificacion.CodigoActivo
+                                    </a>
+                                </div>
+                                <div class="text-muted small text-truncate" style="max-width: 16rem;">@(notificacion.DescripcionActivo ?? "—")</div>
+                            </td>
+                            <td class="text-nowrap small">@notificacion.FechaFinVidaUtil.ToString("dd/MM/yyyy")</td>
+                            <td><span class="badge @ColorEstado(notificacion.EstadoEnvio)">@notificacion.EstadoEnvio</span></td>
+                            <td><span class="badge @ColorAutorizacion(notificacion.EstadoAutorizacion)">@EtapaAutorizacion(notificacion.EstadoAutorizacion)</span></td>
+                            <td class="text-muted small text-truncate" style="max-width: 16rem;" title="@notificacion.Destinatarios">
+                                @(string.IsNullOrWhiteSpace(notificacion.Destinatarios) ? "—" : notificacion.Destinatarios)
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Detalle" asp-route-id="@notificacion.Id" class="btn btn-sm btn-outline-secondary">
+                                    Ver
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<partial name="_Paginacion" model="paginacion" />

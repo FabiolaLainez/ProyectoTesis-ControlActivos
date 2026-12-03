@@ -71,6 +71,9 @@ public sealed class ConfiguracionService : IConfiguracionService
         configuracion.EmailContacto = Normalizar(dto.EmailContacto);
         configuracion.ImagenesPath = dto.ImagenesPath.Trim();
         configuracion.LogoPath = Normalizar(dto.LogoPath);
+        configuracion.AniosVidaUtil = dto.AniosVidaUtil;
+        configuracion.EmailsNotificacionBajas = Normalizar(dto.EmailsNotificacionBajas);
+        configuracion.EmailsEncargadoAf = Normalizar(dto.EmailsEncargadoAf);
         configuracion.FechaModificacion = DateTime.UtcNow;
         configuracion.ModificadoPor = _currentUser.Nombre ?? "Sistema";
 
@@ -97,6 +100,9 @@ public sealed class ConfiguracionService : IConfiguracionService
             EmailContacto = configuracion.EmailContacto,
             ImagenesPath = configuracion.ImagenesPath,
             LogoPath = configuracion.LogoPath,
+            AniosVidaUtil = configuracion.AniosVidaUtil,
+            EmailsNotificacionBajas = configuracion.EmailsNotificacionBajas,
+            EmailsEncargadoAf = configuracion.EmailsEncargadoAf,
             FechaModificacion = configuracion.FechaModificacion,
             ModificadoPor = configuracion.ModificadoPor
         };
@@ -105,7 +111,8 @@ public sealed class ConfiguracionService : IConfiguracionService
     private static ConfiguracionGeneralDto CrearPredeterminada() => new()
     {
         NombreEmpresa = "Hospital Bendaña",
-        ImagenesPath = @"C:\AssetManager\Fotos"
+        ImagenesPath = @"C:\AssetManager\Fotos",
+        AniosVidaUtil = 5
     };
 
     private static ConfiguracionGeneralDto Clonar(ConfiguracionGeneralDto origen) => new()
@@ -116,6 +123,9 @@ public sealed class ConfiguracionService : IConfiguracionService
         EmailContacto = origen.EmailContacto,
         ImagenesPath = origen.ImagenesPath,
         LogoPath = origen.LogoPath,
+        AniosVidaUtil = origen.AniosVidaUtil,
+        EmailsNotificacionBajas = origen.EmailsNotificacionBajas,
+        EmailsEncargadoAf = origen.EmailsEncargadoAf,
         FechaModificacion = origen.FechaModificacion,
         ModificadoPor = origen.ModificadoPor
     };

@@ -25,6 +25,24 @@ public sealed class ConfiguracionGeneral : IAuditable
     /// <summary>Ruta o URL del logo de la empresa.</summary>
     public string? LogoPath { get; set; }
 
+    /// <summary>
+    /// Años de vida útil usados para calcular la fecha de fin de vida útil en
+    /// las alertas de baja (FechaFactura + estos años).
+    /// </summary>
+    public int AniosVidaUtil { get; set; } = 5;
+
+    /// <summary>
+    /// Correos de los jefes de área que reciben las alertas y solicitudes de
+    /// autorización de baja, separados por ';' o ','.
+    /// </summary>
+    public string? EmailsNotificacionBajas { get; set; }
+
+    /// <summary>
+    /// Correos del encargado AF (segunda etapa de la autorización de baja),
+    /// separados por ';' o ','.
+    /// </summary>
+    public string? EmailsEncargadoAf { get; set; }
+
     public DateTime FechaModificacion { get; set; } = DateTime.UtcNow;
 
     public string? ModificadoPor { get; set; }

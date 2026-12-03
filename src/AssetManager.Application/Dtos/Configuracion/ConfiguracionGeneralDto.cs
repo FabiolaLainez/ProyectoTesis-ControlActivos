@@ -31,6 +31,18 @@ public sealed class ConfiguracionGeneralDto
     [Display(Name = "Ruta o URL del logo")]
     public string? LogoPath { get; set; }
 
+    [Range(1, 100, ErrorMessage = "Los años de vida útil deben estar entre 1 y 100.")]
+    [Display(Name = "Años de vida útil para alertas de baja")]
+    public int AniosVidaUtil { get; set; } = 5;
+
+    [StringLength(500, ErrorMessage = "La lista de correos no puede superar los 500 caracteres.")]
+    [Display(Name = "Correos de jefes de área (etapa 1 de autorización)")]
+    public string? EmailsNotificacionBajas { get; set; }
+
+    [StringLength(500, ErrorMessage = "La lista de correos no puede superar los 500 caracteres.")]
+    [Display(Name = "Correos del encargado AF (etapa 2 de autorización)")]
+    public string? EmailsEncargadoAf { get; set; }
+
     public DateTime? FechaModificacion { get; set; }
 
     public string? ModificadoPor { get; set; }

@@ -144,7 +144,7 @@
                 <div class="col-12 col-md-6">
                     <label class="form-label" for="busqueda">Buscar</label>
                     <input id="busqueda" name="Busqueda" value="@Model.Filtro.Busqueda" class="form-control"
-                           placeholder="Código, modelo, serie, marca o departamento" />
+                           placeholder="Por código, nombre, modelo, serie, marca o departamento" />
                 </div>
 
                 <div class="col-6 col-md-2">
@@ -255,21 +255,55 @@
                             </div>
                         </div>
                         <div class="card-body">
-                            <label class="form-label" for="codigoEquipo">
+                            @{
+                                // Etiqueta del equipo elegido: tras un error de
+                                // validación se conserva en el campo visible.
+                                var equipoPreseleccionado = string.Empty;
+
+                                if (!string.IsNullOrWhiteSpace(Model.Depreciacion?.CodigoActivo))
+                                {
+                                    var equipoElegido = Model.Activos
+                                        .FirstOrDefault(activo => activo.Codigo == Model.Depreciacion.CodigoActivo);
+
+                                    equipoPreseleccionado = equipoElegido is null
+                                        ? Model.Depreciacion.CodigoActivo
+                                        : $"{equipoElegido.Codigo} · {equipoElegido.DescripcionEquipo}";
+                                }
+                            }
+
+                            <label class="form-label" for="filtroEquipo">
                                 Equipo <span class="text-danger" aria-hidden="true">*</span>
                             </label>
-                            <select id="codigoEquipo" asp-for="Depreciacion.CodigoActivo"
-                                    class="form-select form-select-lg">
-                                <option value="">Seleccione un equipo</option>
+
+                            <div class="position-relative">
+                                <input type="hidden" asp-for="Depreciacion.CodigoActivo" />
+                                <input id="filtroEquipo"
+                                       type="text"
+                                       class="form-control form-control-lg"
+                                       placeholder="Escriba el código o el nombre del equipo"
+                                       autocomplete="off"
+                                       role="combobox"
+                                       aria-expanded="false"
+                                       aria-controls="listaEquipos"
+                                       aria-autocomplete="list"
+                                       value="@equipoPreseleccionado" />
+                                <div id="listaEquipos"
+                                     class="list-group position-absolute w-100 d-none shadow"
+                                     style="z-index: 1050; max-height: 18rem; overflow-y: auto;"
+                                     role="listbox"></div>
+                            </div>
+
+                            <span asp-validation-for="Depreciacion.CodigoActivo" class="text-danger small"></span>
+                            <div class="form-text">Escriba el código o el nombre y elija el equipo de la lista.</div>
+
+                            @* Fuente de datos del autocompletado: oculta y sin
+                               name, por lo que no se envía al servidor. *@
+                            <select id="datosEquipos" class="d-none" tabindex="-1" aria-hidden="true">
                                 @foreach (var activo in Model.Activos)
                                 {
-                                    <option value="@activo.Codigo">
-                                        @activo.Codigo · @activo.DescripcionEquipo
-                                    </option>
+                                    <option value="@activo.Codigo">@activo.DescripcionEquipo</option>
                                 }
                             </select>
-                            <span asp-validation-for="Depreciacion.CodigoActivo" class="text-danger small"></span>
-                            <div class="form-text">El equipo identifica el cálculo.</div>
                         </div>
                     </div>
                 }

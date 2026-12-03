@@ -26,6 +26,10 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Ro
 
     public DbSet<Depreciacion> Depreciaciones => Set<Depreciacion>();
 
+    public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
+
+    public DbSet<CredencialSmtp> CredencialesSmtp => Set<CredencialSmtp>();
+
     public DbSet<Estado> Estados => Set<Estado>();
 
     public DbSet<Marca> Marcas => Set<Marca>();
@@ -112,6 +116,9 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Ro
             entidad.Property(c => c.ImagenesPath).IsRequired().HasMaxLength(500);
             entidad.Property(c => c.LogoPath).HasMaxLength(500);
             entidad.Property(c => c.ModificadoPor).HasMaxLength(150);
+            entidad.Property(c => c.AniosVidaUtil).HasDefaultValue(5);
+            entidad.Property(c => c.EmailsNotificacionBajas).HasMaxLength(500);
+            entidad.Property(c => c.EmailsEncargadoAf).HasMaxLength(500);
         });
 
         builder.Entity<Activo>(entidad =>
@@ -219,6 +226,44 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Ro
             // la garantía ante accesos simultáneos; la validación en el
             // servicio da el mensaje amigable en el formulario.
             entidad.HasIndex(d => d.CodigoActivo).IsUnique();
+        });
+
+        builder.Entity<CredencialSmtp>(entidad =>
+        {
+            entidad.ToTable("CredencialesSmtp");
+            entidad.HasKey(c => c.Id);
+            entidad.Property(c => c.Id).ValueGeneratedNever();
+            entidad.Property(c => c.Password).IsRequired().HasMaxLength(500);
+        });
+
+        builder.Entity<Notificacion>(entidad =>
+        {
+            entidad.ToTable("Notificaciones");
+            entidad.HasKey(n => n.Id);
+            entidad.Property(n => n.Tipo).IsRequired().HasMaxLength(50);
+            entidad.Property(n => n.CodigoActivo).IsRequired().HasMaxLength(50);
+            entidad.Property(n => n.DescripcionActivo).HasMaxLength(200);
+            entidad.Property(n => n.CentroCostosDepartamento).HasMaxLength(150);
+            entidad.Property(n => n.Responsable).HasMaxLength(150);
+            entidad.Property(n => n.EstadoActivo).IsRequired().HasMaxLength(100);
+            entidad.Property(n => n.Asunto).IsRequired().HasMaxLength(300);
+            entidad.Property(n => n.CuerpoHtml).IsRequired();
+            entidad.Property(n => n.Destinatarios).IsRequired().HasMaxLength(500);
+            entidad.Property(n => n.EstadoEnvio).IsRequired().HasMaxLength(20);
+            entidad.Property(n => n.ErrorEnvio).HasMaxLength(500);
+            entidad.Property(n => n.EstadoAutorizacion).IsRequired().HasMaxLength(30)
+                .HasDefaultValue(EstadosAutorizacion.Pendiente);
+            entidad.Property(n => n.JefeApruebaPor).HasMaxLength(200);
+            entidad.Property(n => n.EncargadoApruebaPor).HasMaxLength(200);
+            entidad.Property(n => n.RechazoPor).HasMaxLength(200);
+            entidad.Property(n => n.RechazoMotivo).HasMaxLength(500);
+
+            // Índices para el historial: consulta por activo (evita duplicados)
+            // y filtros del listado por tipo, estado y fecha.
+            entidad.HasIndex(n => new { n.Tipo, n.CodigoActivo });
+            entidad.HasIndex(n => n.EstadoEnvio);
+            entidad.HasIndex(n => n.EstadoAutorizacion);
+            entidad.HasIndex(n => n.FechaGeneracion);
         });
 
         builder.Entity<AuditoriaLog>(entidad =>

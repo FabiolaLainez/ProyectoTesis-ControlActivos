@@ -1,3 +1,4 @@
+using AssetManager.Application.Common;
 using AssetManager.Application.Dtos.Configuracion;
 using AssetManager.Application.Interfaces;
 using FluentValidation;
@@ -28,5 +29,23 @@ public sealed class ConfiguracionValidator : AbstractValidator<ConfiguracionGene
         RuleFor(x => x.Telefono).MaximumLength(50);
         RuleFor(x => x.Direccion).MaximumLength(300);
         RuleFor(x => x.LogoPath).MaximumLength(500);
+
+        RuleFor(x => x.AniosVidaUtil)
+            .InclusiveBetween(1, 100)
+            .WithMessage("Los años de vida útil deben estar entre 1 y 100.");
+
+        RuleFor(x => x.EmailsNotificacionBajas)
+            .MaximumLength(500)
+            .WithMessage("La lista de correos no puede superar los 500 caracteres.")
+            .Must(ListaCorreos.TodosValidos)
+            .WithMessage("La lista de correos de jefes de área contiene direcciones no válidas.")
+            .When(x => !string.IsNullOrWhiteSpace(x.EmailsNotificacionBajas));
+
+        RuleFor(x => x.EmailsEncargadoAf)
+            .MaximumLength(500)
+            .WithMessage("La lista de correos no puede superar los 500 caracteres.")
+            .Must(ListaCorreos.TodosValidos)
+            .WithMessage("La lista de correos del encargado AF contiene direcciones no válidas.")
+            .When(x => !string.IsNullOrWhiteSpace(x.EmailsEncargadoAf));
     }
 }

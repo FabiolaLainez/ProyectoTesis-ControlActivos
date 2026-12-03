@@ -28,6 +28,13 @@ public sealed class ApplicationUserClaimsPrincipalFactory
             ClaimsApp.DebeCambiarPassword,
             user.DebeCambiarPassword ? "true" : "false"));
 
+        // Correo del usuario: se usa para registrar quién autoriza una baja.
+        if (!string.IsNullOrWhiteSpace(user.Email)
+            && !identity.HasClaim(ClaimTypes.Email, user.Email))
+        {
+            identity.AddClaim(new Claim(ClaimTypes.Email, user.Email));
+        }
+
         return identity;
     }
 }

@@ -3,7 +3,10 @@ using System.Net;
 using System.Net.Mail;
 using System.Text;
 using AssetManager.Application.Interfaces;
+using AssetManager.Domain.Entities;
 using AssetManager.Infrastructure.Configuration;
+using AssetManager.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -14,20 +17,25 @@ namespace AssetManager.Infrastructure.Services;
 /// Envía correos según el proveedor configurado en <see cref="EmailOptions.Proveedor"/>:
 /// "Smtp" usa el servidor SMTP y "Archivo" guarda el mensaje en una carpeta local
 /// (fuera de wwwroot) para poder probar el flujo sin un servidor de correo.
+/// La contraseña SMTP se lee de la tabla <see cref="CredencialSmtp"/>; el valor
+/// de <c>Email:Password</c> solo se usa como respaldo.
 /// </summary>
 public sealed class EmailSender : IEmailSender
 {
     private readonly EmailOptions _opciones;
     private readonly ILogger<EmailSender> _logger;
     private readonly string _carpetaLocal;
+    private readonly ApplicationDbContext? _dbContext;
 
     public EmailSender(
         IOptions<EmailOptions> opciones,
         IHostEnvironment entorno,
-        ILogger<EmailSender> logger)
+        ILogger<EmailSender> logger,
+        ApplicationDbContext? dbContext = null)
     {
         _opciones = opciones.Value;
         _logger = logger;
+        _dbContext = dbContext;
         _carpetaLocal = Path.IsPathRooted(_opciones.CarpetaLocal)
             ? _opciones.CarpetaLocal
             : Path.Combine(entorno.ContentRootPath, _opciones.CarpetaLocal);
@@ -87,12 +95,14 @@ public sealed class EmailSender : IEmailSender
 
             using var cliente = new SmtpClient(_opciones.Host, _opciones.Port)
             {
-                EnableSsl = _opciones.UsarSsl
+                // true → STARTTLS (TLS); en el587 de Office365 es obligatorio.
+                EnableSsl = _opciones.UsarTls
             };
 
             if (!string.IsNullOrWhiteSpace(_opciones.Usuario))
             {
-                cliente.Credentials = new NetworkCredential(_opciones.Usuario, _opciones.Password);
+                var password = await ObtenerPasswordAsync(cancellationToken);
+                cliente.Credentials = new NetworkCredential(_opciones.Usuario, password);
             }
 
             await cliente.SendMailAsync(mensaje, cancellationToken);
@@ -103,6 +113,30 @@ public sealed class EmailSender : IEmailSender
             _logger.LogError(ex, "No se pudo enviar el correo a {Destinatario}.", destinatario);
             throw new InvalidOperationException("No se pudo enviar el correo electrónico.", ex);
         }
+    }
+
+    /// <summary>
+    /// Contraseña SMTP: primero la tabla <see cref="CredencialSmtp"/> (fuera de
+    /// Git y de la auditoría) y, si está vacía, <c>Email:Password</c> como
+    /// respaldo.
+    /// </summary>
+    public async Task<string> ObtenerPasswordAsync(CancellationToken cancellationToken = default)
+    {
+        if (_dbContext is not null)
+        {
+            var credencial = await _dbContext.CredencialesSmtp
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    c => c.Id == CredencialSmtp.IdUnico,
+                    cancellationToken);
+
+            if (!string.IsNullOrWhiteSpace(credencial?.Password))
+            {
+                return credencial.Password;
+            }
+        }
+
+        return _opciones.Password ?? string.Empty;
     }
 
     private async Task GuardarEnCarpetaLocalAsync(

@@ -21,7 +21,6 @@
         <div class="d-flex flex-wrap gap-2 no-print">
             <button type="submit" class="btn btn-primary">Guardar</button>
             <button type="button" id="btnImprimir" class="btn btn-outline-secondary">Imprimir</button>
-            <a asp-action="Manuales" class="btn btn-outline-secondary" target="_blank" rel="noopener">Manuales</a>
             <a asp-action="Index" id="btnSalir" class="btn btn-outline-secondary">Salir</a>
         </div>
     </div>
@@ -237,10 +236,16 @@
                         {
                             var ruta = Model.ImagenesExistentes[indice];
                             <div class="text-center">
-                                <img src="@Url.Action("Imagen", "Activos", new { ruta })"
-                                     alt="Imagen del activo"
-                                     class="rounded border d-block mx-auto"
-                                     style="max-height: 90px;" />
+                                <button type="button" class="btn p-0 border-0 bg-transparent"
+                                        data-bs-toggle="modal" data-bs-target="#visorImagen"
+                                        data-ruta="@Url.Action("Imagen", "Activos", new { ruta })"
+                                        data-titulo="@($"{Model.Activo.Codigo} · {Model.Activo.DescripcionEquipo}")"
+                                        title="Ver la imagen en tamaño completo">
+                                    <img src="@Url.Action("Imagen", "Activos", new { ruta })"
+                                         alt="Imagen del activo"
+                                         class="rounded border d-block mx-auto"
+                                         style="max-height: 90px;" />
+                                </button>
                                 <div class="form-check mt-1">
                                     <input class="form-check-input" type="checkbox"
                                            name="ImagenesQuitar" value="@ruta"
@@ -411,3 +416,5 @@
 
     <partial name="_PieImpresion" />
 </div>
+
+<partial name="_VisorImagen" />

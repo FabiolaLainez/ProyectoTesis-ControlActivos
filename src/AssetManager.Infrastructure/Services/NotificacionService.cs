@@ -5,6 +5,7 @@ using AssetManager.Application.Dtos.Notificacion;
 using AssetManager.Application.Interfaces;
 using AssetManager.Domain.Entities;
 using AssetManager.Infrastructure.Data;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -21,19 +22,22 @@ public sealed class NotificacionService : INotificacionService
     private readonly IAuditoriaService _auditoria;
     private readonly IConfiguration _configuration;
     private readonly ILogger<NotificacionService> _logger;
+    private readonly IHttpContextAccessor _httpContextAccessor;
 
     public NotificacionService(
         ApplicationDbContext dbContext,
         IEmailSender emailSender,
         IAuditoriaService auditoria,
         IConfiguration configuration,
-        ILogger<NotificacionService> logger)
+        ILogger<NotificacionService> logger,
+        IHttpContextAccessor httpContextAccessor)
     {
         _dbContext = dbContext;
         _emailSender = emailSender;
         _auditoria = auditoria;
         _configuration = configuration;
         _logger = logger;
+        _httpContextAccessor = httpContextAccessor;
     }
 
     public async Task<int> GenerarAlertasVidaUtilAsync(CancellationToken cancellationToken = default)
@@ -282,6 +286,12 @@ public sealed class NotificacionService : INotificacionService
             return ResultadoOperacion.Error("La notificación no existe.");
         }
 
+        if (notificacion.Tipo == TiposNotificacion.Baja)
+        {
+            return ResultadoOperacion.Error(
+                "Esta constancia de baja no tiene correo asociado; no hay nada que reenviar.");
+        }
+
         var (destinatarios, asunto, cuerpo) = await PrepararCorreo(notificacion);
 
         if (destinatarios.Count == 0)
@@ -301,6 +311,65 @@ public sealed class NotificacionService : INotificacionService
             ? ResultadoOperacion.Ok("El correo de la notificación se reenvió correctamente.")
             : ResultadoOperacion.Error(
                 notificacion.ErrorEnvio ?? "No se pudo enviar el correo. Intente nuevamente.");
+    }
+
+    // ── Constancia de baja (catálogo) ───────────────────────────────────
+
+    public async Task RegistrarConstanciaBajaAsync(
+        Activo activo,
+        CancellationToken cancellationToken = default)
+    {
+        var codigo = activo.Codigo;
+
+        // Una sola constancia por activo: si ya existe, no se duplica.
+        var yaRegistrada = await _dbContext.Notificaciones
+            .AsNoTracking()
+            .AnyAsync(
+                n => n.Tipo == TiposNotificacion.Baja && n.CodigoActivo == codigo,
+                cancellationToken);
+
+        if (yaRegistrada)
+        {
+            return;
+        }
+
+        var configuracion = await _dbContext.ConfiguracionesGenerales
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == ConfiguracionGeneral.IdUnico, cancellationToken);
+
+        var aniosVidaUtil = configuracion?.AniosVidaUtil is > 0
+            ? configuracion.AniosVidaUtil
+            : VidaUtilCalculadora.AniosVidaUtilPredeterminados;
+
+        // Se registra a quién corresponde notificar la baja (jefes de área y
+        // encargado AF), aunque la constancia no envía ningún correo.
+        var destinatarios = ListaCorreos.Separar(configuracion?.EmailsNotificacionBajas)
+            .Concat(ListaCorreos.Separar(configuracion?.EmailsEncargadoAf))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var notificacion = new Notificacion
+        {
+            Tipo = TiposNotificacion.Baja,
+            CodigoActivo = activo.Codigo,
+            DescripcionActivo = activo.DescripcionEquipo,
+            CentroCostosDepartamento = activo.CentroCostosDepartamento,
+            Responsable = activo.Responsable,
+            EstadoActivo = activo.Estado,
+            FechaFactura = activo.FechaFactura,
+            FechaFinVidaUtil = activo.FechaFactura is { } fechaFactura
+                ? VidaUtilCalculadora.CalcularFechaFin(fechaFactura, aniosVidaUtil)
+                : null,
+            Asunto = $"Baja registrada: {activo.Codigo} — {activo.DescripcionEquipo}",
+            CuerpoHtml = string.Empty,
+            Destinatarios = string.Join("; ", destinatarios),
+            EstadoEnvio = EstadosEnvioNotificacion.SinCorreo,
+            EstadoAutorizacion = EstadosAutorizacion.Ejecutada,
+            FechaGeneracion = DateTime.UtcNow
+        };
+
+        _dbContext.Notificaciones.Add(notificacion);
+        await _dbContext.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<ResultadoOperacion> AutorizarAsync(
@@ -442,6 +511,7 @@ public sealed class NotificacionService : INotificacionService
             join activo in _dbContext.Activos.AsNoTracking()
                 on notificacion.CodigoActivo equals activo.Codigo
             where notificacion.Tipo == TiposNotificacion.FinVidaUtil
+                && notificacion.FechaFinVidaUtil != null
                 && activo.Estado != EstadoActivoBaja
             orderby notificacion.FechaFinVidaUtil
             select new
@@ -463,8 +533,8 @@ public sealed class NotificacionService : INotificacionService
                     NotificacionId = alerta.Id,
                     CodigoActivo = alerta.CodigoActivo,
                     DescripcionActivo = alerta.DescripcionActivo,
-                    FechaFinVidaUtil = alerta.FechaFinVidaUtil,
-                    DiasRestantes = (alerta.FechaFinVidaUtil.Date - hoy.Date).Days
+                    FechaFinVidaUtil = alerta.FechaFinVidaUtil!.Value,
+                    DiasRestantes = (alerta.FechaFinVidaUtil.Value.Date - hoy.Date).Days
                 })
                 .ToList()
         };
@@ -539,8 +609,23 @@ public sealed class NotificacionService : INotificacionService
         }
     }
 
-    private string? UrlAutorizacion() =>
-        _configuration[ClaveUrlBase]?.Trim().TrimEnd('/');
+    /// <summary>
+    /// URL base para los enlaces de los correos. Cuando el correo nace de una
+    /// acción de la interfaz (autorizar, rechazar, reenviar) se usa el host y
+    /// scheme de la petición actual; en la generación automática (sin
+    /// petición) se usa la URL base configurada.
+    /// </summary>
+    private string? UrlAutorizacion()
+    {
+        var contexto = _httpContextAccessor.HttpContext;
+
+        if (contexto is not null)
+        {
+            return $"{contexto.Request.Scheme}://{contexto.Request.Host.Value}";
+        }
+
+        return _configuration[ClaveUrlBase]?.Trim().TrimEnd('/');
+    }
 
     private static string AsuntoSolicitud(Notificacion notificacion, int etapa) =>
         $"Solicitud de autorización de baja ({etapa}/2): {notificacion.CodigoActivo} — {notificacion.DescripcionActivo}";
@@ -559,7 +644,8 @@ public sealed class NotificacionService : INotificacionService
         DateTime hoy,
         string? urlAutorizacion)
     {
-        var dias = VidaUtilCalculadora.CalcularDiasRestantes(notificacion.FechaFinVidaUtil, hoy);
+        var fechaFin = notificacion.FechaFinVidaUtil ?? DateTime.MinValue;
+        var dias = VidaUtilCalculadora.CalcularDiasRestantes(fechaFin, hoy);
         var mensajeDias = dias >= 0
             ? $"Quedan <b>{dias} días</b> para esa fecha."
             : $"La fecha pasó hace <b>{Math.Abs(dias)} días</b>; el activo no se ha dado de baja.";
@@ -629,7 +715,7 @@ public sealed class NotificacionService : INotificacionService
           <li><b>Fecha:</b> {notificacion.RechazoFecha:dd/MM/yyyy HH:mm}</li>
           <li><b>Motivo:</b> {notificacion.RechazoMotivo}</li>
         </ul>
-        <p>El activo permanece operativo. Si corresponde, genere una nueva solicitud desde el sistema.</p>
+        <p>El activo no se da de baja. Si corresponde, genere una nueva solicitud desde el sistema.</p>
         """;
 
     // ── Envío y utilidades ──────────────────────────────────────────────

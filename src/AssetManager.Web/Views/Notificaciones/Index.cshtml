@@ -16,6 +16,7 @@
         EstadosAutorizacion.PendienteEncargado => "text-bg-info",
         EstadosAutorizacion.Autorizada => "text-bg-success",
         EstadosAutorizacion.Rechazada => "text-bg-danger",
+        EstadosAutorizacion.Ejecutada => "text-bg-secondary",
         _ => "text-bg-light border"
     };
 
@@ -25,6 +26,7 @@
         EstadosAutorizacion.PendienteEncargado => "Encargado AF",
         EstadosAutorizacion.Autorizada => "Autorizada",
         EstadosAutorizacion.Rechazada => "Rechazada",
+        EstadosAutorizacion.Ejecutada => "Baja ejecutada",
         _ => estado
     };
 
@@ -73,6 +75,9 @@
     <div>
         <h1 class="h3 mb-1">Notificaciones</h1>
         <p class="text-muted mb-0">Historial de alertas de fin de vida útil y correos enviados (constancia de bajas).</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Configuracion" class="btn btn-outline-secondary">Configuración</a>
     </div>
 </div>
 
@@ -170,7 +175,7 @@
                                 </div>
                                 <div class="text-muted small text-truncate" style="max-width: 16rem;">@(notificacion.DescripcionActivo ?? "—")</div>
                             </td>
-                            <td class="text-nowrap small">@notificacion.FechaFinVidaUtil.ToString("dd/MM/yyyy")</td>
+                            <td class="text-nowrap small">@(notificacion.FechaFinVidaUtil?.ToString("dd/MM/yyyy") ?? "—")</td>
                             <td><span class="badge @ColorEstado(notificacion.EstadoEnvio)">@notificacion.EstadoEnvio</span></td>
                             <td><span class="badge @ColorAutorizacion(notificacion.EstadoAutorizacion)">@EtapaAutorizacion(notificacion.EstadoAutorizacion)</span></td>
                             <td class="text-muted small text-truncate" style="max-width: 16rem;" title="@notificacion.Destinatarios">

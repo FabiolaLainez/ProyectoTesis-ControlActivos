@@ -5,6 +5,7 @@ using AssetManager.Domain.Entities;
 using AssetManager.Domain.Security;
 using AssetManager.Infrastructure.Data;
 using AssetManager.Infrastructure.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -18,6 +19,7 @@ public sealed class NotificacionServiceTests : IAsyncLifetime
     private readonly ApplicationDbContext _dbContext;
     private readonly EmailSenderFalso _email = new();
     private readonly AuditoriaFalso _auditoria = new();
+    private readonly HttpContextAccessor _httpContextAccessor = new();
     private readonly NotificacionService _servicio;
 
     public NotificacionServiceTests()
@@ -43,7 +45,8 @@ public sealed class NotificacionServiceTests : IAsyncLifetime
             _email,
             _auditoria,
             configuracion,
-            NullLogger<NotificacionService>.Instance);
+            NullLogger<NotificacionService>.Instance,
+            _httpContextAccessor);
     }
 
     public Task DisposeAsync()
@@ -158,6 +161,53 @@ public sealed class NotificacionServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task El_enlace_del_correo_usa_el_host_de_la_peticion_cuando_hay()
+    {
+        Configurar(destinatarios: "jefe@hospitalbendana.com");
+        AgregarActivo("EQ-HOST", DateTime.UtcNow.Date.AddYears(-5), "Operativo");
+
+        var contexto = new DefaultHttpContext();
+        contexto.Request.Scheme = "https";
+        contexto.Request.Host = new HostString("localhost", 7281);
+        _httpContextAccessor.HttpContext = contexto;
+
+        try
+        {
+            await _servicio.GenerarAlertasVidaUtilAsync();
+
+            var notificacion = await _dbContext.Notificaciones.AsNoTracking().SingleAsync();
+
+            Assert.Contains(
+                "https://localhost:7281/Notificaciones/Detalle/",
+                notificacion.CuerpoHtml,
+                StringComparison.Ordinal);
+        }
+        finally
+        {
+            _httpContextAccessor.HttpContext = null;
+        }
+    }
+
+    [Fact]
+    public async Task El_enlace_del_correo_usa_la_url_configurada_sin_peticion()
+    {
+        Configurar(destinatarios: "jefe@hospitalbendana.com");
+        AgregarActivo("EQ-URLBASE", DateTime.UtcNow.Date.AddYears(-5), "Operativo");
+
+        // Sin petición (generación automática del job) manda la configuración.
+        _httpContextAccessor.HttpContext = null;
+
+        await _servicio.GenerarAlertasVidaUtilAsync();
+
+        var notificacion = await _dbContext.Notificaciones.AsNoTracking().SingleAsync();
+
+        Assert.Contains(
+            "http://localhost:5000/Notificaciones/Detalle/",
+            notificacion.CuerpoHtml,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Tras_aprobar_el_jefe_el_mensaje_pide_revisar_y_realizar_baja()
     {
         Configurar(destinatarios: "jefe@hospitalbendana.com");
@@ -217,6 +267,73 @@ public sealed class NotificacionServiceTests : IAsyncLifetime
 
         Assert.False(resultado.Exito);
         Assert.Contains("no existe", resultado.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Constancia_de_baja_crea_el_registro_sin_correo()
+    {
+        Configurar(destinatarios: "jefe@hospitalbendana.com; af@hospitalbendana.com");
+
+        var fechaFactura = DateTime.UtcNow.Date.AddYears(-6);
+        AgregarActivo("EQ-BAJA-CAT", fechaFactura, "Baja");
+
+        var activo = await _dbContext.Activos.AsNoTracking()
+            .SingleAsync(a => a.Codigo == "EQ-BAJA-CAT");
+
+        await _servicio.RegistrarConstanciaBajaAsync(activo);
+
+        var constancia = await _dbContext.Notificaciones.AsNoTracking().SingleAsync();
+
+        Assert.Equal(TiposNotificacion.Baja, constancia.Tipo);
+        Assert.Equal(EstadosEnvioNotificacion.SinCorreo, constancia.EstadoEnvio);
+        Assert.Equal(EstadosAutorizacion.Ejecutada, constancia.EstadoAutorizacion);
+        Assert.Equal("EQ-BAJA-CAT", constancia.CodigoActivo);
+        Assert.Equal("Baja", constancia.EstadoActivo);
+        Assert.Equal(fechaFactura.AddYears(5), constancia.FechaFinVidaUtil);
+        Assert.Equal(string.Empty, constancia.CuerpoHtml);
+        Assert.Equal(0, constancia.Intentos);
+        Assert.Null(constancia.FechaEnvio);
+
+        // Se registra a quién corresponde notificar, aunque no se envía nada.
+        Assert.Contains("jefe@hospitalbendana.com", constancia.Destinatarios, StringComparison.Ordinal);
+        Assert.Contains("af@hospitalbendana.com", constancia.Destinatarios, StringComparison.Ordinal);
+        Assert.Empty(_email.Mensajes);
+    }
+
+    [Fact]
+    public async Task Constancia_de_baja_no_se_duplica_y_admite_activos_sin_fecha_de_factura()
+    {
+        AgregarActivo("EQ-BAJA-SIN-FACTURA", fechaFactura: null, "Baja");
+
+        var activo = await _dbContext.Activos.AsNoTracking()
+            .SingleAsync(a => a.Codigo == "EQ-BAJA-SIN-FACTURA");
+
+        await _servicio.RegistrarConstanciaBajaAsync(activo);
+        await _servicio.RegistrarConstanciaBajaAsync(activo);
+
+        var constancia = await _dbContext.Notificaciones.AsNoTracking().SingleAsync();
+
+        Assert.Equal(TiposNotificacion.Baja, constancia.Tipo);
+        Assert.Null(constancia.FechaFinVidaUtil);
+        Assert.Empty(_email.Mensajes);
+    }
+
+    [Fact]
+    public async Task La_constancia_de_baja_no_se_puede_reenviar()
+    {
+        AgregarActivo("EQ-BAJA-REENVIO", DateTime.UtcNow.Date.AddYears(-6), "Baja");
+
+        var activo = await _dbContext.Activos.AsNoTracking()
+            .SingleAsync(a => a.Codigo == "EQ-BAJA-REENVIO");
+
+        await _servicio.RegistrarConstanciaBajaAsync(activo);
+        var constancia = await _dbContext.Notificaciones.AsNoTracking().SingleAsync();
+
+        var reenvio = await _servicio.ReenviarAsync(constancia.Id);
+
+        Assert.False(reenvio.Exito);
+        Assert.Contains("no tiene correo", reenvio.Mensaje, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(_email.Mensajes);
     }
 
     [Fact]

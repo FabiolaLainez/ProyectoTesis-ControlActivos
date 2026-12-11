@@ -60,15 +60,9 @@ public sealed class ActivoDetalleViewModel
 {
     public ActivoFormDto Activo { get; init; } = new();
 
+    /// <summary>Rutas relativas de las imágenes del activo, en orden.</summary>
+    public IReadOnlyList<string> Imagenes { get; init; } = [];
+
     public PagedResult<DepreciacionListadoDto> Historial { get; init; } =
         PagedResult<DepreciacionListadoDto>.Vacio();
-}
-
-public sealed class ManualActivoViewModel
-{
-    public string Titulo { get; init; } = string.Empty;
-
-    public string Descripcion { get; init; } = string.Empty;
-
-    public string Url { get; init; } = string.Empty;
 }

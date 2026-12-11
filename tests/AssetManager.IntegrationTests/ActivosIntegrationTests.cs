@@ -46,7 +46,7 @@ public sealed class ActivosIntegrationTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Administrador_puede_ver_listado_formulario_y_manuales()
+    public async Task Administrador_puede_ver_listado_y_formulario()
     {
         await IniciarSesionComoAdministradorAsync();
 
@@ -109,12 +109,6 @@ public sealed class ActivosIntegrationTests : IntegrationTestBase
 
         Assert.Equal(HttpStatusCode.OK, editar.StatusCode);
         Assert.Contains("Editar activo", htmlEditar);
-
-        var manuales = await Client.GetAsync("/Activos/Manuales");
-        var htmlManuales = await manuales.Content.ReadAsStringAsync();
-
-        Assert.Equal(HttpStatusCode.OK, manuales.StatusCode);
-        Assert.Contains("Manuales", htmlManuales);
     }
 
     [Fact]
@@ -368,6 +362,46 @@ public sealed class ActivosIntegrationTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task Detalle_muestra_las_imagenes_subidas_y_el_estado_vacio()
+    {
+        await IniciarSesionComoAdministradorAsync();
+
+        // Se crea un activo con una imagen: su detalle debe mostrarla.
+        var campos = CamposActivoValidos();
+        var codigo = campos["Activo.Codigo"] ?? "383";
+
+        var creacion = await PostMultipartAsync(
+            "/Activos/Crear",
+            campos,
+            "/Activos/Crear",
+            cantidadImagenes: 1);
+
+        Assert.Equal(HttpStatusCode.Redirect, creacion.StatusCode);
+
+        var respuesta = await Client.GetAsync($"/Activos/Detalle?codigo={codigo}");
+        var html = await respuesta.Content.ReadAsStringAsync();
+        var texto = WebUtility.HtmlDecode(html);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Contains("Imágenes", texto, StringComparison.Ordinal);
+        Assert.Contains("Activos/Imagen?ruta=", html, StringComparison.Ordinal);
+        Assert.Contains("visorImagen", texto, StringComparison.Ordinal);
+
+        // El visor muestra el código y el nombre del equipo en su título.
+        Assert.Contains($"data-titulo=\"{codigo} · ", texto, StringComparison.Ordinal);
+
+        // Un activo sin imágenes muestra el mensaje correspondiente.
+        var sinImagenes = await Client.GetAsync("/Activos/Detalle?codigo=371");
+        var htmlSinImagenes = WebUtility.HtmlDecode(await sinImagenes.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, sinImagenes.StatusCode);
+        Assert.Contains(
+            "todavía no tiene imágenes",
+            htmlSinImagenes,
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Detalle_con_codigo_inexistente_redirige_al_listado()
     {
         await IniciarSesionComoAdministradorAsync();
@@ -593,7 +627,7 @@ public sealed class ActivosIntegrationTests : IntegrationTestBase
         ["Activo.CentroCostosDepartamento"] = "Enfermería",
         ["Activo.Ubicacion"] = "Piso 1",
         ["Activo.Marca"] = "Philips",
-        ["Activo.Estado"] = "Operativo",
+        ["Activo.Estado"] = "Usado",
         ["Activo.Linea"] = "Mobiliario y equipo médico",
         ["Activo.Tipo"] = "Propio",
         ["Activo.Responsable"] = "María López"

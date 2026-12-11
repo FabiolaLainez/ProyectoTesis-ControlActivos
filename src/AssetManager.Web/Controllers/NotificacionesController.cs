@@ -2,8 +2,10 @@ using System.Security.Claims;
 using AssetManager.Application.Dtos.Notificacion;
 using AssetManager.Application.Interfaces;
 using AssetManager.Domain.Security;
+using AssetManager.Web.Extensions;
 using AssetManager.Web.Models;
 using AssetManager.Web.Security;
+using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AssetManager.Web.Controllers;
@@ -14,10 +16,17 @@ public sealed class NotificacionesController : Controller
     private static readonly HashSet<int> TamanosPaginaPermitidos = [20, 50, 100];
 
     private readonly INotificacionService _notificacionService;
+    private readonly IConfiguracionService _configuracion;
+    private readonly IValidator<NotificacionConfiguracionDto> _configuracionValidator;
 
-    public NotificacionesController(INotificacionService notificacionService)
+    public NotificacionesController(
+        INotificacionService notificacionService,
+        IConfiguracionService configuracion,
+        IValidator<NotificacionConfiguracionDto> configuracionValidator)
     {
         _notificacionService = notificacionService;
+        _configuracion = configuracion;
+        _configuracionValidator = configuracionValidator;
     }
 
     [HttpGet]
@@ -94,6 +103,34 @@ public sealed class NotificacionesController : Controller
         TempData[resultado.Exito ? "Exito" : "Error"] = resultado.Mensaje;
 
         return RedirectToAction(nameof(Detalle), new { id });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Configuracion(CancellationToken cancellationToken)
+    {
+        var modelo = await _configuracion.ObtenerNotificacionesAsync(cancellationToken);
+
+        return View(modelo);
+    }
+
+    [RequierePermiso(PermisosSistema.NotificacionesEditar)]
+    [HttpPost]
+    public async Task<IActionResult> Configuracion(
+        NotificacionConfiguracionDto modelo,
+        CancellationToken cancellationToken)
+    {
+        if (!await this.ValidarAsync(_configuracionValidator, modelo, cancellationToken))
+        {
+            return View(modelo);
+        }
+
+        var resultado = await _configuracion.GuardarNotificacionesAsync(modelo, cancellationToken);
+
+        TempData[resultado.Exito ? "Exito" : "Error"] = resultado.Mensaje;
+
+        return resultado.Exito
+            ? RedirectToAction(nameof(Configuracion))
+            : View(modelo);
     }
 
     /// <summary>Identidad del aprobador para el registro (nombre y correo, si existe).</summary>

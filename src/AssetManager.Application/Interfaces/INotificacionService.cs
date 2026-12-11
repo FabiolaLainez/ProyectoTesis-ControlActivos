@@ -1,5 +1,6 @@
 using AssetManager.Application.Common;
 using AssetManager.Application.Dtos.Notificacion;
+using AssetManager.Domain.Entities;
 
 namespace AssetManager.Application.Interfaces;
 
@@ -28,6 +29,13 @@ public interface INotificacionService
 
     /// <summary>Reintenta el envío del correo de una notificación existente.</summary>
     Task<ResultadoOperacion> ReenviarAsync(int id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Registra la constancia de baja de un activo (tipo <c>Baja</c>, sin correo)
+    /// cuando se da de baja desde el catálogo. Idempotente: solo crea una
+    /// constancia por código.
+    /// </summary>
+    Task RegistrarConstanciaBajaAsync(Activo activo, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Resumen de alertas activas (activos notificados que aún no se han dado

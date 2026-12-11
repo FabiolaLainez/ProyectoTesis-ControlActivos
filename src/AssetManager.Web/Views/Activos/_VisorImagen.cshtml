@@ -1,0 +1,35 @@
+<div class="modal fade" id="visorImagen" tabindex="-1" aria-labelledby="visorImagenTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-6" id="visorImagenTitulo">Imagen del activo</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="visorImagenFuente" alt="Imagen del activo" class="img-fluid rounded" style="max-height: 75vh;" />
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var visor = document.getElementById('visorImagen');
+
+        if (!visor) {
+            return;
+        }
+
+        visor.addEventListener('show.bs.modal', function (evento) {
+            var boton = evento.relatedTarget;
+
+            if (!boton) {
+                return;
+            }
+
+            document.getElementById('visorImagenFuente').src = boton.dataset.ruta;
+            document.getElementById('visorImagenTitulo').textContent =
+                boton.dataset.titulo || 'Imagen del activo';
+        });
+    })();
+</script>

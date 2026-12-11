@@ -29,7 +29,8 @@ public sealed class SoloLecturaIntegrationTests : IntegrationTestBase
             "/Configuracion",
             "/Usuarios",
             "/Roles",
-            "/Auditoria"
+            "/Auditoria",
+            "/Notificaciones/Configuracion"
         };
 
         foreach (var ruta in rutas)
@@ -93,7 +94,8 @@ public sealed class SoloLecturaIntegrationTests : IntegrationTestBase
             ("/Roles/Crear", new Dictionary<string, string?>()),
             ("/Catalogos/Crear", new Dictionary<string, string?>()),
             ("/Catalogos/Actualizar", new Dictionary<string, string?>()),
-            ("/Catalogos/Eliminar?tipo=Estado&id=1", new Dictionary<string, string?>())
+            ("/Catalogos/Eliminar?tipo=Estado&id=1", new Dictionary<string, string?>()),
+            ("/Notificaciones/Configuracion", new Dictionary<string, string?>())
         };
 
         foreach (var (ruta, campos) in peticiones)

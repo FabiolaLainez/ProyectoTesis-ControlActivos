@@ -33,9 +33,9 @@
 
     string ClaseEstado(string estado) => estado switch
     {
-        "Operativo" => "text-bg-success",
-        "En mantenimiento" => "text-bg-warning",
-        "Fuera de servicio" => "text-bg-danger",
+        "Nuevo" => "text-bg-success",
+        "Usado" => "text-bg-info",
+        "Baja" => "text-bg-danger",
         _ => "text-bg-secondary"
     };
 }
@@ -46,7 +46,6 @@
         <p class="text-muted mb-0">Catálogo de activos fijos de la empresa.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <a asp-action="Manuales" class="btn btn-outline-secondary" target="_blank" rel="noopener">Manuales</a>
         @if (puedeCrear)
         {
             <a asp-action="Crear" class="btn btn-primary">Nuevo activo</a>

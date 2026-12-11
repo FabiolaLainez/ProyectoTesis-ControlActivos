@@ -35,6 +35,7 @@
         EstadosAutorizacion.PendienteEncargado => "text-bg-info",
         EstadosAutorizacion.Autorizada => "text-bg-success",
         EstadosAutorizacion.Rechazada => "text-bg-danger",
+        EstadosAutorizacion.Ejecutada => "text-bg-secondary",
         _ => "text-bg-light border"
     };
 
@@ -44,19 +45,23 @@
         EstadosAutorizacion.PendienteEncargado => "Pendiente: encargado AF",
         EstadosAutorizacion.Autorizada => "Autorizada (2 de 2)",
         EstadosAutorizacion.Rechazada => "Rechazada",
+        EstadosAutorizacion.Ejecutada => "Baja ejecutada",
         _ => estado
     };
 
-    var dias = Model.DiasRestantesGeneracion;
-    var mensajeDias = dias >= 0
-        ? $"Faltaban {dias} días para el fin de la vida útil al generarse la alerta."
-        : $"La fecha de fin de vida útil pasó hace {Math.Abs(dias)} días y el activo no se ha dado de baja.";
+    var esConstancia = Model.Tipo == TiposNotificacion.Baja;
+
+    var mensajeDias = esConstancia
+        ? "Baja realizada desde el catálogo de activos."
+        : Model.DiasRestantesGeneracion is { } dias && dias >= 0
+            ? $"Faltaban {dias} días para el fin de la vida útil al generarse la alerta."
+            : $"La fecha de fin de vida útil pasó hace {Math.Abs(Model.DiasRestantesGeneracion ?? 0)} días y el activo no se ha dado de baja.";
 }
 
 <div class="page-header">
     <div>
         <h1 class="h3 mb-1">
-            Notificación de fin de vida útil
+            @(esConstancia ? "Constancia de baja" : "Notificación de fin de vida útil")
             <span class="badge @ColorEstado(Model.EstadoEnvio) fs-6">@Model.EstadoEnvio</span>
             <span class="badge @ColorAutorizacion(Model.EstadoAutorizacion) fs-6">@EtapaAutorizacion(Model.EstadoAutorizacion)</span>
         </h1>
@@ -66,7 +71,7 @@
         <a asp-action="Index" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver al listado
         </a>
-        @if (puedeReenviar)
+        @if (puedeReenviar && !esConstancia)
         {
             <form asp-action="Reenviar" asp-route-id="@Model.Id" method="post" class="d-inline">
                 <button type="submit" class="btn btn-primary">
@@ -87,7 +92,7 @@
 <div class="row g-3">
     <div class="col-lg-6">
         <div class="card h-100">
-            <div class="card-header fw-semibold">Activo notificado</div>
+            <div class="card-header fw-semibold">@(esConstancia ? "Activo dado de baja" : "Activo notificado")</div>
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-sm-4">Código</dt>
@@ -109,12 +114,12 @@
                     <dd class="col-sm-8">@(Model.FechaFactura?.ToString("dd/MM/yyyy") ?? "—")</dd>
 
                     <dt class="col-sm-4">Fin de vida útil</dt>
-                    <dd class="col-sm-8">@Model.FechaFinVidaUtil.ToString("dd/MM/yyyy")</dd>
+                    <dd class="col-sm-8">@(Model.FechaFinVidaUtil?.ToString("dd/MM/yyyy") ?? "—")</dd>
 
                     <dt class="col-sm-4">Catálogo</dt>
                     <dd class="col-sm-8">
                         <a asp-controller="Activos" asp-action="Detalle" asp-route-codigo="@Model.CodigoActivo">
-                            Ver el activo para darlo de baja
+                            @(esConstancia ? "Ver el activo en el catálogo" : "Ver el activo para darlo de baja")
                         </a>
                     </dd>
                 </dl>
@@ -124,20 +129,28 @@
 
     <div class="col-lg-6">
         <div class="card h-100">
-            <div class="card-header fw-semibold">Envío del correo</div>
+            <div class="card-header fw-semibold">@(esConstancia ? "Notificación de la baja" : "Envío del correo")</div>
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-sm-4">Destinatarios</dt>
                     <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.Destinatarios) ? "Sin destinatarios configurados" : Model.Destinatarios)</dd>
 
-                    <dt class="col-sm-4">Fecha de envío</dt>
-                    <dd class="col-sm-8">@Formato.FechaHora(Model.FechaEnvio)</dd>
+                    @if (esConstancia)
+                    {
+                        <dt class="col-sm-4">Correo</dt>
+                        <dd class="col-sm-8">Sin envío: constancia de registro</dd>
+                    }
+                    else
+                    {
+                        <dt class="col-sm-4">Fecha de envío</dt>
+                        <dd class="col-sm-8">@Formato.FechaHora(Model.FechaEnvio)</dd>
 
-                    <dt class="col-sm-4">Intentos</dt>
-                    <dd class="col-sm-8">@Model.Intentos</dd>
+                        <dt class="col-sm-4">Intentos</dt>
+                        <dd class="col-sm-8">@Model.Intentos</dd>
 
-                    <dt class="col-sm-4">Tipo</dt>
-                    <dd class="col-sm-8">Fin de vida útil</dd>
+                        <dt class="col-sm-4">Tipo</dt>
+                        <dd class="col-sm-8">Fin de vida útil</dd>
+                    }
                 </dl>
             </div>
         </div>
@@ -146,7 +159,7 @@
 
 <div class="card mt-3">
     <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Autorización de baja (flujo en cascada)</span>
+        <span><i class="bi bi-shield-check me-1" aria-hidden="true"></i>@(esConstancia ? "Registro de baja" : "Autorización de baja (flujo en cascada)")</span>
         <span class="badge @ColorAutorizacion(Model.EstadoAutorizacion)">@EtapaAutorizacion(Model.EstadoAutorizacion)</span>
     </div>
     <div class="card-body">
@@ -227,22 +240,32 @@
                 dar de baja el activo desde el catálogo.
             </p>
         }
+        else if (Model.EstadoAutorizacion == EstadosAutorizacion.Ejecutada)
+        {
+            <p class="text-success small mt-3 mb-0">
+                <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
+                Baja realizada desde el catálogo de activos.
+            </p>
+        }
         else
         {
             <p class="text-muted small mt-3 mb-0">
                 <i class="bi bi-x-circle me-1" aria-hidden="true"></i>
-                Solicitud rechazada: el activo permanece operativo.
+                Solicitud rechazada: el activo no se da de baja.
             </p>
         }
     </div>
 </div>
 
-<div class="card mt-3">
-    <div class="card-header fw-semibold">Mensaje enviado</div>
-    <div class="card-body">
-        <p class="fw-semibold mb-2">@Model.Asunto</p>
-        <div class="border rounded p-3 bg-body-tertiary">
-            @Html.Raw(Model.CuerpoHtml)
+@if (!esConstancia)
+{
+    <div class="card mt-3">
+        <div class="card-header fw-semibold">Mensaje enviado</div>
+        <div class="card-body">
+            <p class="fw-semibold mb-2">@Model.Asunto</p>
+            <div class="border rounded p-3 bg-body-tertiary">
+                @Html.Raw(Model.CuerpoHtml)
+            </div>
         </div>
     </div>
-</div>
+}

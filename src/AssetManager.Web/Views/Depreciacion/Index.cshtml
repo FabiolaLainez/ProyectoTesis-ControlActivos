@@ -74,9 +74,9 @@
 
     string ClaseEstado(string estado) => estado switch
     {
-        "Operativo" => "text-bg-success",
-        "En mantenimiento" => "text-bg-warning",
-        "Fuera de servicio" => "text-bg-danger",
+        "Nuevo" => "text-bg-success",
+        "Usado" => "text-bg-info",
+        "Baja" => "text-bg-danger",
         _ => "text-bg-secondary"
     };
 }
@@ -125,9 +125,6 @@
            class="@claseDepreciados">Depreciados</a>
         <a asp-action="Reporte" asp-all-route-data="rutaReporte" class="btn btn-outline-secondary">
             Imprimir
-        </a>
-        <a asp-controller="Activos" asp-action="Manuales" class="btn btn-outline-secondary">
-            Manuales
         </a>
         <a asp-action="Index" class="btn btn-outline-secondary">
             Salir
@@ -322,7 +319,7 @@
                                 <label asp-for="Depreciacion.FechaAdquisicion" class="form-label"></label>
                                 <input asp-for="Depreciacion.FechaAdquisicion" type="date" class="form-control" />
                                 <span asp-validation-for="Depreciacion.FechaAdquisicion" class="text-danger small"></span>
-                                <div class="form-text">Seleccione la fecha de adquisición.</div>
+                                <div class="form-text">Seleccione la fecha de adquisición; se copiará como fecha de inicio de depreciación.</div>
                             </div>
 
                             <div class="col-md-6">
@@ -371,7 +368,7 @@
                                 <span class="text-danger ms-1" aria-hidden="true">*</span>
                                 <input asp-for="Depreciacion.FechaInicioDepreciacion" type="date" class="form-control" />
                                 <span asp-validation-for="Depreciacion.FechaInicioDepreciacion" class="text-danger small"></span>
-                                <div class="form-text">Seleccione la fecha de inicio de depreciación.</div>
+                                <div class="form-text">Se completa con la fecha de adquisición; puede ajustarla si lo necesita.</div>
                             </div>
 
                             <div class="col-md-6">

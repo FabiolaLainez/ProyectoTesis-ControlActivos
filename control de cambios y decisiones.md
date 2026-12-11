@@ -57,6 +57,83 @@ decisiones técnicas adoptadas con su justificación.
 
 > Las nuevas entradas se insertan aquí, en la parte superior.
 
+### [2026-12-04] Sesión — Correcciones: cuenta de departamento, constancias de baja, depreciación, configuración de notificaciones y detalle con imágenes
+**Tipo:** Funcionalidad / Bug / Mejora
+**Estado:** Completado
+**Commit:** sin commit (cambios en working tree desde `0905039`)
+
+**Objetivo**
+- Corregir errores detectados en pruebas manuales y dar las funcionalidades
+  pedidas durante la sesión: cuenta del departamento, retiro del botón
+  Manuales, constancia de bajas consultable, sincronización de fechas de
+  depreciación, módulo de configuración de notificaciones, imágenes en el
+  detalle de activos y enlaces correctos en los correos.
+
+**Subtareas**
+1. **Cuenta de departamento** (antes «cuenta contable»): renombrado en DTO,
+   entidad, servicio, controlador, vista y pruebas; migración
+   `RenombrarCuentaDepartamento`; seed con cuentas `101-01`…`101-06` y
+   relleno idempotente para departamentos ya existentes
+   (`CatalogoDtos.cs`, `Departamento.cs`, `CatalogoService.cs`,
+   `Indice.cshtml`, `DbSeeder.cs`).
+2. **Botón «Manuales» eliminado** (no tenía funcionalidad): acción
+   `Manuales()`, vista `Manuales.cshtml`, `ManualActivoViewModel`, el campo
+   `IWebHostEnvironment` del controlador y2 pruebas ajustadas.
+3. **Constancia de bajas en Notificaciones**: nuevo tipo `Baja` con estados
+   `Sin correo` y `Ejecutada`; `FechaFinVidaUtil` anulable (migración
+   `NotificacionFechaFinVidaUtilAnulable`); `RegistrarConstanciaBajaAsync`
+   al dar de baja desde el catálogo (alta y edición); backfill en el seed
+   que creó las constancias de los activos **371** y **382**; detalle
+   condicional (sin «Reenviar correo» ni «Mensaje enviado»); la constancia
+   registra los destinatarios configurados (jefes + encargado AF) sin enviar
+   nada.
+4. **Depreciación**: al elegir la fecha de adquisición se copia como fecha
+   de inicio de depreciación (y recalcula vida útil y anual) en
+   `depreciacion.js`; textos de ayuda actualizados.
+5. **Configuración de notificaciones**: nueva pantalla
+   `/Notificaciones/Configuracion` (`NotificacionConfiguracionDto` +
+   `NotificacionConfiguracionDtoValidator`) con años de vida útil y las dos
+   listas de correos; eliminados de `ConfiguracionGeneralDto`, de
+   `ConfiguracionValidator` y de la vista de Configuración general (si solo
+   se ocultaban, el binder habría borrado los valores); permisos
+   `Notificaciones.Ver`/`Notificaciones.Editar`.
+6. **Bug — Detalle de activo sin imágenes**: la pantalla nunca pintaba las
+   fotos; ahora `DetalleActivoDto`, `DetalleActivoHandler` y la vista cargan
+   y muestran la tarjeta «Imágenes» con miniaturas (clic = tamaño completo)
+   y mensaje cuando no hay.
+7. **Bug — enlace de los correos con el puerto equivocado**:
+   `UrlAutorizacion()` ahora usa el host/scheme de la petición cuando el
+   correo nace de una acción de la interfaz (autorizar, rechazar, reenviar)
+   y la URL configurada solo en la generación automática;
+   `Notificaciones:UrlBase` corregido de `http://0.0.0.0:5299` a
+   `https://localhost:7281`.
+
+**Decisiones**
+- La constancia de baja **no envía correo**: es solo registro con los
+  destinatarios configurados visibles (decisión del usuario).
+- Al dar de baja **no se cierran** las alertas de autorización pendientes.
+- La búsqueda de notificaciones sigue siendo por código y descripción (sin
+  código de inventario).
+- Fecha de inicio de depreciación: relleno automático pero **editable**; el
+  servidor no obliga a que coincida con la de adquisición.
+- Configuración de notificaciones: **solo** los3 campos; sin valores de
+  appsettings ni aviso en Configuración general.
+- El enlace de los correos usa el host de la petición (no depende del
+  puerto configurado) con la URL base como respaldo del job automático.
+
+**Verificación**
+- `dotnet build` →0 advertencias /0 errores
+- `dotnet test` →260 pruebas en verde (142 unitarias +118 de integración)
+- `dotnet format --verify-no-changes` → sin cambios
+
+**Notas / pendientes**
+- Todo sigue **sin commitear** desde `0905039`; sugerido crear el commit de
+  esta sesión.
+- La entrada anterior `[2026-12-03] Pruebas y documentación…` permanece
+  marcada «En curso» con su verificación pendiente.
+
+---
+
 ### [2026-12-03] Sesión — Pruebas y documentación del sistema de notificaciones
 **Tipo:** Pruebas / Documentación
 **Estado:** En curso

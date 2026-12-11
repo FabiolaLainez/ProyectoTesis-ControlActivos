@@ -98,7 +98,7 @@ Claves principales en `src/AssetManager.Web/appsettings.json`:
 | `Email:UsarTls` | Cifrado TLS (STARTTLS) del servidor SMTP (`true`; obligatorio en el587) |
 | `Email:CarpetaLocal` | Carpeta de respaldo cuando no hay SMTP (`App_Data/correos`) |
 | `Notificaciones:GeneracionAutomatica` | Activa la generación diaria de alertas de baja (`true`) |
-| `Notificaciones:UrlBase` | URL base para los enlaces de autorización de los correos |
+| `Notificaciones:UrlBase` | URL de respaldo para los enlaces de los correos (la generación automática); desde la interfaz se usa el host de la petición |
 | `Seed:AdminEmail` | Administrador inicial (`admin@hospitalbendana.com`) |
 | `Seed:AdminPassword` | Contraseña temporal (`Admin123!`; cambiar en producción) |
 
@@ -139,14 +139,17 @@ gestionarán desde el catálogo de activos. La empresa inicial del seed es `Hosp
 ## Notificaciones de fin de vida útil
 
 - **Fecha de fin** = `FechaFactura + AniosVidaUtil` (años configurables en
-  **Configuración general**, por defecto 5); se ignora el registro de depreciación.
+  **Notificaciones → Configuración**, por defecto 5); se ignora el registro de
+  depreciación.
 - `NotificacionHostedService` revisa a los ~20 segundos de iniciar y luego cada 24 horas
   (deshabilitable con `Notificaciones:GeneracionAutomatica`). Genera **una sola alerta
   por activo** cuando faltan 30 días o menos para la fecha de fin (o si ya pasó),
   excluyendo activos sin `FechaFactura` y los que ya están en estado `Baja`.
 - El correo sale a `ConfiguracionGeneral.EmailsNotificacionBajas` (jefes de área,
-  etapa 1) y `EmailsEncargadoAf` (etapa 2), listas separadas por `;` o `,`.
-  Primero se persiste la constancia y después se intenta el envío.
+  etapa 1) y `EmailsEncargadoAf` (etapa 2), listas separadas por `;` o `,`;
+  ambos, junto con `AniosVidaUtil`, se editan en **Notificaciones → Configuración**
+  (`NotificacionConfiguracionDto`), no en Configuración general. Primero se
+  persiste la constancia y después se intenta el envío.
 - **Autorización de baja en cascada** (`EstadosAutorizacion`):
   `Pendiente` (jefe de área) → `PendienteEncargado` (encargado AF) → `Autorizada`
   o `Rechazada` (con motivo). Cada etapa envía su correo con enlace a
@@ -160,6 +163,11 @@ gestionarán desde el catálogo de activos. La empresa inicial del seed es `Hosp
   panel de autorización (Aprobar/Rechazar) y botón **Reenviar correo**.
   Permisos: `Notificaciones.Ver` para consultar, `Notificaciones.Editar` para
   reenviar y `Notificaciones.Autorizar` para aprobar/rechazar.
+- **Configuración de notificaciones** (`/Notificaciones/Configuracion`): pantalla
+  con los ajustes del módulo (años de vida útil, correos de jefes y del encargado
+  AF) sobre la fila única de `ConfiguracionGeneral`, sin tocar empresa, logo ni
+  ruta de imágenes. Se ve con `Notificaciones.Ver` y se guarda con
+  `Notificaciones.Editar`; la auditoría se genera por `IAuditable`.
 - **Campana en la barra superior**: contador de alertas activas (el activo aún no se
   dio de baja) con desplegable de las 5 más urgentes.
 - La entidad `Notificacion` es un snapshot sin clave foránea (igual que `Depreciacion`)

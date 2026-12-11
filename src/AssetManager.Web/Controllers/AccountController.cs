@@ -327,8 +327,11 @@ public sealed class AccountController : Controller
             return View(modelo);
         }
 
-        var usuario = await _userManager.FindByEmailAsync(modelo.Email.Trim());
+        var email = modelo.Email.Trim();
+        var usuario = await _userManager.FindByEmailAsync(email);
 
+        // Solo las cuentas activas reciben el enlace; las demás usan el flujo
+        // de reactivación por inactividad o el de primer acceso.
         if (usuario is not null && usuario.Activo)
         {
             var token = await _userManager.GeneratePasswordResetTokenAsync(usuario);
@@ -338,7 +341,41 @@ public sealed class AccountController : Controller
                 new { email = usuario.Email, token },
                 Request.Scheme);
 
-            ViewData["EnlaceRecuperacion"] = enlace;
+            if (string.IsNullOrWhiteSpace(enlace))
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "No se pudo generar el enlace de recuperación. Intente nuevamente.");
+                return View(modelo);
+            }
+
+            try
+            {
+                await _emailSender.EnviarAsync(
+                    usuario.Email!,
+                    "Recuperación de contraseña",
+                    ConstruirCuerpoRecuperacion(enlace),
+                    cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogError(ex, "No se pudo enviar el enlace de recuperación a {Email}.", email);
+                ModelState.AddModelError(
+                    string.Empty,
+                    "No se pudo enviar el correo de recuperación. " +
+                    "Intente nuevamente más tarde o contacte al administrador.");
+                return View(modelo);
+            }
+
+            await _auditoriaService.RegistrarAsync(
+                new RegistroAuditoria(
+                    AccionesAuditoria.Editar,
+                    nameof(ApplicationUser),
+                    usuario.Id,
+                    Notas: "Enlace de recuperación enviado al correo registrado",
+                    UsuarioId: usuario.Id,
+                    UsuarioNombre: usuario.NombreCompleto),
+                cancellationToken);
         }
 
         ViewData["SolicitudProcesada"] = true;
@@ -681,6 +718,14 @@ public sealed class AccountController : Controller
     {
         return View();
     }
+
+    private static string ConstruirCuerpoRecuperacion(string enlace) =>
+        $"""
+         <p>Recibimos una solicitud para restablecer su contraseña en AHISA-ACTIVOS.</p>
+         <p>Para crear una nueva contraseña, haga clic en el siguiente enlace:</p>
+         <p><a href="{enlace}">Restablecer mi contraseña</a></p>
+         <p>El enlace vence en 24 horas. Si usted no solicitó el restablecimiento, ignore este mensaje.</p>
+         """;
 
     private static string ConstruirCuerpoReactivacion(string codigo, int minutos) =>
         $"""

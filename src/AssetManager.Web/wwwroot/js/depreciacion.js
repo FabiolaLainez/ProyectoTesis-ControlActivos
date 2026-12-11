@@ -125,6 +125,7 @@
   }
 
   const valorAdquisicion = document.getElementById('Depreciacion_ValorAdquisicion');
+  const fechaAdquisicion = document.getElementById('Depreciacion_FechaAdquisicion');
   const fechaInicio = document.getElementById('Depreciacion_FechaInicioDepreciacion');
   const fechaFinal = document.getElementById('Depreciacion_FechaFinalDepreciacion');
   const aniosVidaUtil = document.getElementById('Depreciacion_AniosVidaUtil');
@@ -322,6 +323,27 @@
         calcularDepreciacion();
       });
     });
+
+  /**
+   * Al elegir la fecha de adquisición se copia como fecha de inicio de
+   * depreciación (la asignación programática no dispara eventos, por eso se
+   * recalcula aquí). El usuario puede ajustarla después: el servidor guarda
+   * lo que se envíe.
+   */
+  function sincronizarFechaInicioConAdquisicion() {
+    if (!fechaAdquisicion || !fechaAdquisicion.value) {
+      return;
+    }
+
+    fechaInicio.value = fechaAdquisicion.value;
+    calcularAniosVidaUtil();
+    calcularDepreciacion();
+  }
+
+  if (fechaAdquisicion) {
+    fechaAdquisicion.addEventListener('change', sincronizarFechaInicioConAdquisicion);
+    fechaAdquisicion.addEventListener('input', sincronizarFechaInicioConAdquisicion);
+  }
 
   valorAdquisicion.addEventListener('focus', function () {
     mostrarValorCrudo(valorAdquisicion);

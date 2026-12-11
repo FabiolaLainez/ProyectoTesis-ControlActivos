@@ -19,8 +19,8 @@ public sealed class CatalogoItemDto
 
     public string Nombre { get; set; } = string.Empty;
 
-    /// <summary>Cuenta contable; solo se usa en el catálogo de departamentos.</summary>
-    public string? CuentaContable { get; set; }
+    /// <summary>Cuenta de departamento; solo se usa en el catálogo de departamentos.</summary>
+    public string? CuentaDepartamento { get; set; }
 }
 
 /// <summary>Datos del formulario de alta o edición de un elemento de catálogo.</summary>
@@ -36,10 +36,10 @@ public sealed class CatalogoFormDto
     [Display(Name = "Nombre")]
     public string Nombre { get; set; } = string.Empty;
 
-    /// <summary>Cuenta contable; solo se usa en el catálogo de departamentos.</summary>
-    [StringLength(20, ErrorMessage = "La cuenta contable no puede superar los 20 caracteres.")]
-    [Display(Name = "Cuenta contable")]
-    public string? CuentaContable { get; set; }
+    /// <summary>Cuenta de departamento; solo se usa en el catálogo de departamentos.</summary>
+    [StringLength(20, ErrorMessage = "La cuenta de departamento no puede superar los 20 caracteres.")]
+    [Display(Name = "Cuenta de departamento")]
+    public string? CuentaDepartamento { get; set; }
 }
 
 /// <summary>Nombre visible de cada catálogo.</summary>

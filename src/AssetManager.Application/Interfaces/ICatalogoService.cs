@@ -15,24 +15,24 @@ public interface ICatalogoService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Crea un elemento; <paramref name="cuentaContable"/> solo se usa en el
+    /// Crea un elemento; <paramref name="cuentaDepartamento"/> solo se usa en el
     /// catálogo de departamentos.
     /// </summary>
     Task<ResultadoOperacion> CrearAsync(
         TipoCatalogo tipo,
         string nombre,
-        string? cuentaContable = null,
+        string? cuentaDepartamento = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Actualiza un elemento; <paramref name="cuentaContable"/> solo se usa en el
+    /// Actualiza un elemento; <paramref name="cuentaDepartamento"/> solo se usa en el
     /// catálogo de departamentos.
     /// </summary>
     Task<ResultadoOperacion> ActualizarAsync(
         TipoCatalogo tipo,
         int id,
         string nombre,
-        string? cuentaContable = null,
+        string? cuentaDepartamento = null,
         CancellationToken cancellationToken = default);
 
     Task<ResultadoOperacion> EliminarAsync(

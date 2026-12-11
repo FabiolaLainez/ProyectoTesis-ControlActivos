@@ -590,7 +590,7 @@ public sealed class DepreciacionIntegrationTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Cabecera_tiene_guardar_imprimir_manuales_y_salir()
+    public async Task Cabecera_tiene_guardar_imprimir_y_salir()
     {
         await IniciarSesionComoAdministradorAsync();
 
@@ -602,7 +602,6 @@ public sealed class DepreciacionIntegrationTests : IntegrationTestBase
         Assert.Equal(HttpStatusCode.OK, listado.StatusCode);
         Assert.Contains("Nueva depreciación", textoListado);
         Assert.Contains("/Depreciacion/Reporte", htmlListado);
-        Assert.Contains("href=\"/Activos/Manuales\"", htmlListado);
         Assert.DoesNotContain("Guardar cálculo", textoListado);
 
         // "Salir" vuelve a la pantalla principal de depreciación, sin cerrar
@@ -622,7 +621,6 @@ public sealed class DepreciacionIntegrationTests : IntegrationTestBase
 
         Assert.Equal(HttpStatusCode.OK, formulario.StatusCode);
         Assert.Contains("Guardar cálculo", textoFormulario);
-        Assert.Contains("href=\"/Activos/Manuales\"", htmlFormulario);
 
         var salirFormulario = Regex.Match(
             htmlFormulario,

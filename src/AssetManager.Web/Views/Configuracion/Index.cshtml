@@ -23,7 +23,7 @@
 <div class="page-header">
     <div>
         <h1 class="h3 mb-1">Configuración general</h1>
-        <p class="text-muted mb-0">Datos de la empresa, logo y alertas de fin de vida útil.</p>
+        <p class="text-muted mb-0">Datos de la empresa y logo.</p>
     </div>
 </div>
 
@@ -55,29 +55,6 @@
                     <label asp-for="Direccion" class="form-label"></label>
                     <input asp-for="Direccion" class="form-control" readonly="@(!puedeEditar)" />
                     <span asp-validation-for="Direccion" class="text-danger small"></span>
-                </div>
-
-                <div class="col-md-6">
-                    <label asp-for="AniosVidaUtil" class="form-label"></label>
-                    <input asp-for="AniosVidaUtil" type="number" min="1" max="100" class="form-control" readonly="@(!puedeEditar)" />
-                    <span asp-validation-for="AniosVidaUtil" class="text-danger small"></span>
-                    <div class="form-text">Años que se suman a la fecha de factura para alertar sobre el fin de vida útil.</div>
-                </div>
-
-                <div class="col-md-6">
-                    <label asp-for="EmailsNotificacionBajas" class="form-label"></label>
-                    <input asp-for="EmailsNotificacionBajas" class="form-control" readonly="@(!puedeEditar)"
-                           placeholder="jefe.enfermeria@hospitalbendana.com; jefe.admision@hospitalbendana.com" />
-                    <span asp-validation-for="EmailsNotificacionBajas" class="text-danger small"></span>
-                    <div class="form-text">Etapa 1 de la autorización de baja: jefes de área, separados por punto y coma.</div>
-                </div>
-
-                <div class="col-md-6">
-                    <label asp-for="EmailsEncargadoAf" class="form-label"></label>
-                    <input asp-for="EmailsEncargadoAf" class="form-control" readonly="@(!puedeEditar)"
-                           placeholder="encargado.af@hospitalbendana.com" />
-                    <span asp-validation-for="EmailsEncargadoAf" class="text-danger small"></span>
-                    <div class="form-text">Etapa 2 de la autorización de baja: encargado de activos fijos.</div>
                 </div>
 
                 <div class="col-md-6">

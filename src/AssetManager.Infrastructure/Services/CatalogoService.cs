@@ -40,7 +40,7 @@ public sealed class CatalogoService : ICatalogoService
                 {
                     Id = d.Id,
                     Nombre = d.Nombre,
-                    CuentaContable = d.CuentaContable
+                    CuentaDepartamento = d.CuentaDepartamento
                 }),
             _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Catálogo no reconocido.")
         };
@@ -51,7 +51,7 @@ public sealed class CatalogoService : ICatalogoService
     public async Task<ResultadoOperacion> CrearAsync(
         TipoCatalogo tipo,
         string nombre,
-        string? cuentaContable = null,
+        string? cuentaDepartamento = null,
         CancellationToken cancellationToken = default)
     {
         var nuevo = nombre?.Trim() ?? string.Empty;
@@ -110,7 +110,7 @@ public sealed class CatalogoService : ICatalogoService
                 _dbContext.Departamentos.Add(new Departamento
                 {
                     Nombre = nuevo,
-                    CuentaContable = NormalizarCuentaContable(cuentaContable)
+                    CuentaDepartamento = NormalizarCuentaDepartamento(cuentaDepartamento)
                 });
                 break;
 
@@ -132,7 +132,7 @@ public sealed class CatalogoService : ICatalogoService
         TipoCatalogo tipo,
         int id,
         string nombre,
-        string? cuentaContable = null,
+        string? cuentaDepartamento = null,
         CancellationToken cancellationToken = default)
     {
         var nuevo = nombre?.Trim() ?? string.Empty;
@@ -244,7 +244,7 @@ public sealed class CatalogoService : ICatalogoService
 
                     anterior = entidad.Nombre;
                     entidad.Nombre = nuevo;
-                    entidad.CuentaContable = NormalizarCuentaContable(cuentaContable);
+                    entidad.CuentaDepartamento = NormalizarCuentaDepartamento(cuentaDepartamento);
                     break;
                 }
 
@@ -489,9 +489,9 @@ public sealed class CatalogoService : ICatalogoService
         }
     }
 
-    /// <summary>Recorta la cuenta contable y la vacía si solo trae espacios.</summary>
-    private static string? NormalizarCuentaContable(string? cuentaContable) =>
-        string.IsNullOrWhiteSpace(cuentaContable) ? null : cuentaContable.Trim();
+    /// <summary>Recorta la cuenta de departamento y la vacía si solo trae espacios.</summary>
+    private static string? NormalizarCuentaDepartamento(string? cuentaDepartamento) =>
+        string.IsNullOrWhiteSpace(cuentaDepartamento) ? null : cuentaDepartamento.Trim();
 
     /// <summary>Guarda los cambios; devuelve el mensaje de error o null si todo fue bien.</summary>
     private async Task<string?> GuardarAsync(CancellationToken cancellationToken)

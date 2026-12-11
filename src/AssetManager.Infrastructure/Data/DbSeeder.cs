@@ -1,3 +1,5 @@
+using AssetManager.Application.Common;
+using AssetManager.Application.Interfaces;
 using AssetManager.Domain.Entities;
 using AssetManager.Domain.Security;
 using AssetManager.Infrastructure.Data;
@@ -41,6 +43,7 @@ public static class DbSeeder
         await SembrarConfiguracionAsync(dbContext, configuration, cancellationToken);
         await SembrarRolesAsync(proveedor, dbContext, cancellationToken);
         await SembrarCatalogosAsync(dbContext, cancellationToken);
+        await SembrarConstanciasBajaAsync(proveedor, dbContext, cancellationToken);
         await SembrarAdministradorAsync(proveedor, configuration, logger, cancellationToken);
     }
 
@@ -131,9 +134,8 @@ public static class DbSeeder
         if (!await dbContext.Estados.AnyAsync(cancellationToken))
         {
             dbContext.Estados.AddRange(
-                new Estado { Nombre = "Operativo" },
-                new Estado { Nombre = "En mantenimiento" },
-                new Estado { Nombre = "Fuera de servicio" },
+                new Estado { Nombre = "Nuevo" },
+                new Estado { Nombre = "Usado" },
                 new Estado { Nombre = "Baja" });
 
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -179,16 +181,100 @@ public static class DbSeeder
             await dbContext.SaveChangesAsync(cancellationToken);
         }
 
+        // Cuentas de departamento de prueba (formato 101-01); se reemplazan
+        // cuando entre la base de datos real.
+        var cuentasDePrueba = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Administración"] = "101-01",
+            ["Enfermería"] = "101-02",
+            ["Laboratorio Clínico"] = "101-03",
+            ["Farmacia"] = "101-04",
+            ["Mantenimiento"] = "101-05",
+            ["Consulta Externa"] = "101-06"
+        };
+
         if (!await dbContext.Departamentos.AnyAsync(cancellationToken))
         {
             dbContext.Departamentos.AddRange(
-                new Departamento { Nombre = "Administración" },
-                new Departamento { Nombre = "Enfermería" },
-                new Departamento { Nombre = "Laboratorio Clínico" },
-                new Departamento { Nombre = "Farmacia" },
-                new Departamento { Nombre = "Mantenimiento" },
-                new Departamento { Nombre = "Consulta Externa" });
+                cuentasDePrueba.Select(c => new Departamento
+                {
+                    Nombre = c.Key,
+                    CuentaDepartamento = c.Value
+                }));
 
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        // En una BD ya sembrada los departamentos no tienen cuenta: se les
+        // asigna la de prueba que les corresponde.
+        var sinCuenta = await dbContext.Departamentos
+            .Where(d => d.CuentaDepartamento == null)
+            .ToListAsync(cancellationToken);
+
+        var completados = false;
+
+        foreach (var departamento in sinCuenta)
+        {
+            if (cuentasDePrueba.TryGetValue(departamento.Nombre, out var cuenta))
+            {
+                departamento.CuentaDepartamento = cuenta;
+                completados = true;
+            }
+        }
+
+        if (completados)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Crea la constancia en Notificaciones de los activos dados de baja que
+    /// aún no tienen una (los dados de baja antes de existir esta
+    /// funcionalidad) y completa los destinatarios de las constancias que no
+    /// los registran. Idempotente: el servicio no duplica por código.
+    /// </summary>
+    private static async Task SembrarConstanciasBajaAsync(
+        IServiceProvider proveedor,
+        ApplicationDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        var notificaciones = proveedor.GetRequiredService<INotificacionService>();
+
+        var bajas = await dbContext.Activos
+            .AsNoTracking()
+            .Where(a => a.Estado == "Baja")
+            .ToListAsync(cancellationToken);
+
+        foreach (var activo in bajas)
+        {
+            await notificaciones.RegistrarConstanciaBajaAsync(activo, cancellationToken);
+        }
+
+        // Constancias creadas antes de registrar destinatarios: se completan
+        // con las listas configuradas (jefes de área y encargado AF).
+        var configuracion = await dbContext.ConfiguracionesGenerales
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == ConfiguracionGeneral.IdUnico, cancellationToken);
+
+        var destinatarios = string.Join(
+            "; ",
+            ListaCorreos.Separar(configuracion?.EmailsNotificacionBajas)
+                .Concat(ListaCorreos.Separar(configuracion?.EmailsEncargadoAf))
+                .Distinct(StringComparer.OrdinalIgnoreCase));
+
+        var sinDestinatarios = await dbContext.Notificaciones
+            .Where(n => n.Tipo == TiposNotificacion.Baja
+                && (n.Destinatarios == null || n.Destinatarios == ""))
+            .ToListAsync(cancellationToken);
+
+        foreach (var constancia in sinDestinatarios)
+        {
+            constancia.Destinatarios = destinatarios;
+        }
+
+        if (sinDestinatarios.Count > 0)
+        {
             await dbContext.SaveChangesAsync(cancellationToken);
         }
     }

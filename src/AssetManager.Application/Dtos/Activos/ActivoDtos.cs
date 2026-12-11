@@ -147,10 +147,13 @@ public sealed class CatalogosActivosDto
     public IReadOnlyList<string> Departamentos { get; init; } = [];
 }
 
-/// <summary>Resultado del detalle de un activo: resumen e historial de depreciación.</summary>
+/// <summary>Resultado del detalle de un activo: resumen, imágenes e historial de depreciación.</summary>
 public sealed class DetalleActivoDto
 {
     public ActivoFormDto Activo { get; init; } = new();
+
+    /// <summary>Rutas relativas de las imágenes del activo, en orden.</summary>
+    public IReadOnlyList<string> Imagenes { get; init; } = [];
 
     public PagedResult<DepreciacionListadoDto> Historial { get; init; } =
         PagedResult<DepreciacionListadoDto>.Vacio();

@@ -31,7 +31,6 @@ public sealed class ActivosController : Controller
     private readonly IValidator<ActivoFormDto> _activoValidator;
     private readonly ArchivoImagenService _archivos;
     private readonly CodigoBarraService _codigoBarra;
-    private readonly IWebHostEnvironment _entorno;
 
     public ActivosController(
         IActivoService activos,
@@ -39,8 +38,7 @@ public sealed class ActivosController : Controller
         IConfiguracionService configuracion,
         IValidator<ActivoFormDto> activoValidator,
         ArchivoImagenService archivos,
-        CodigoBarraService codigoBarra,
-        IWebHostEnvironment entorno)
+        CodigoBarraService codigoBarra)
     {
         _activos = activos;
         _detalleHandler = detalleHandler;
@@ -48,7 +46,6 @@ public sealed class ActivosController : Controller
         _activoValidator = activoValidator;
         _archivos = archivos;
         _codigoBarra = codigoBarra;
-        _entorno = entorno;
     }
 
     [HttpGet]
@@ -278,37 +275,9 @@ public sealed class ActivosController : Controller
         return View(new ActivoDetalleViewModel
         {
             Activo = detalle.Activo,
+            Imagenes = detalle.Imagenes,
             Historial = detalle.Historial
         });
-    }
-
-    [HttpGet]
-    public IActionResult Manuales()
-    {
-        var carpeta = Path.Combine(_entorno.WebRootPath, "manuales");
-        var manuales = new List<ManualActivoViewModel>();
-
-        if (Directory.Exists(carpeta))
-        {
-            var archivos = Directory
-                .EnumerateFiles(carpeta, "*.pdf")
-                .OrderBy(archivo => Path.GetFileName(archivo) ?? string.Empty, StringComparer.OrdinalIgnoreCase);
-
-            foreach (var archivo in archivos)
-            {
-                var informacion = new FileInfo(archivo);
-                var nombre = informacion.Name;
-
-                manuales.Add(new ManualActivoViewModel
-                {
-                    Titulo = Path.GetFileNameWithoutExtension(nombre).Replace('_', ' '),
-                    Descripcion = $"Documento PDF · {Formato.Tamano((int)Math.Min(informacion.Length, int.MaxValue))}",
-                    Url = Url.Content($"~/manuales/{Uri.EscapeDataString(nombre)}")
-                });
-            }
-        }
-
-        return View(manuales);
     }
 
     [HttpGet]

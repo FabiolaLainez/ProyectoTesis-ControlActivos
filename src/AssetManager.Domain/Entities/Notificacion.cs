@@ -6,7 +6,10 @@ public static class TiposNotificacion
 {
     public const string FinVidaUtil = "FinVidaUtil";
 
-    public static readonly IReadOnlyList<string> Todas = [FinVidaUtil];
+    /// <summary>Constancia de una baja realizada desde el catálogo de activos.</summary>
+    public const string Baja = "Baja";
+
+    public static readonly IReadOnlyList<string> Todas = [FinVidaUtil, Baja];
 }
 
 public static class EstadosEnvioNotificacion
@@ -15,9 +18,12 @@ public static class EstadosEnvioNotificacion
     public const string Enviada = "Enviada";
     public const string Error = "Error";
 
+    /// <summary>Registro sin correo asociado (constancias de baja del catálogo).</summary>
+    public const string SinCorreo = "Sin correo";
+
     public static readonly IReadOnlyList<string> Todos =
     [
-        Pendiente, Enviada, Error
+        Pendiente, Enviada, Error, SinCorreo
     ];
 }
 
@@ -37,9 +43,12 @@ public static class EstadosAutorizacion
 
     public const string Rechazada = "Rechazada";
 
+    /// <summary>Baja ejecutada directamente desde el catálogo (sin flujo en cascada).</summary>
+    public const string Ejecutada = "Ejecutada";
+
     public static readonly IReadOnlyList<string> Todos =
     [
-        Pendiente, PendienteEncargado, Autorizada, Rechazada
+        Pendiente, PendienteEncargado, Autorizada, Rechazada, Ejecutada
     ];
 
     /// <summary>
@@ -61,6 +70,7 @@ public static class EstadosAutorizacion
                 : "Solo el encargado AF (o el administrador) puede actuar en esta etapa.",
             Autorizada => "La baja ya fue autorizada.",
             Rechazada => "La solicitud de baja fue rechazada; genere una nueva notificación si corresponde.",
+            Ejecutada => "La baja ya fue ejecutada en el catálogo.",
             _ => "Estado de autorización no reconocido."
         };
     }
@@ -91,15 +101,18 @@ public sealed class Notificacion
     /// <summary>Fecha de factura del activo al momento de generar la alerta (snapshot).</summary>
     public DateTime? FechaFactura { get; set; }
 
-    /// <summary>Fecha de factura más los años de vida útil configurados.</summary>
-    public DateTime FechaFinVidaUtil { get; set; }
+    /// <summary>
+    /// Fecha de factura más los años de vida útil configurados. Es null en las
+    /// constancias de baja de activos sin fecha de factura.
+    /// </summary>
+    public DateTime? FechaFinVidaUtil { get; set; }
 
     public string Asunto { get; set; } = string.Empty;
 
     /// <summary>Cuerpo HTML enviado; se conserva como constancia del mensaje.</summary>
     public string CuerpoHtml { get; set; } = string.Empty;
 
-    /// <summary>Correos destinatarios separados por ';' al momento de generar la alerta.</summary>
+    /// <summary>Correos destinatarios separados por ';' al momento de generar la alerta o la constancia de baja.</summary>
     public string Destinatarios { get; set; } = string.Empty;
 
     public string EstadoEnvio { get; set; } = EstadosEnvioNotificacion.Pendiente;

@@ -9,6 +9,6 @@ public sealed class Departamento : IAuditable
 
     public string Nombre { get; set; } = string.Empty;
 
-    /// <summary>Cuenta contable asociada al departamento; opcional.</summary>
-    public string? CuentaContable { get; set; }
+    /// <summary>Cuenta de departamento (número de cuenta propio); opcional.</summary>
+    public string? CuentaDepartamento { get; set; }
 }

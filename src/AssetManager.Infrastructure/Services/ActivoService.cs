@@ -10,11 +10,15 @@ namespace AssetManager.Infrastructure.Services;
 
 public sealed class ActivoService : IActivoService
 {
-    private readonly ApplicationDbContext _dbContext;
+    private const string EstadoBaja = "Baja";
 
-    public ActivoService(ApplicationDbContext dbContext)
+    private readonly ApplicationDbContext _dbContext;
+    private readonly INotificacionService _notificaciones;
+
+    public ActivoService(ApplicationDbContext dbContext, INotificacionService notificaciones)
     {
         _dbContext = dbContext;
+        _notificaciones = notificaciones;
     }
 
     public async Task<PagedResult<ActivoListadoDto>> BuscarAsync(
@@ -236,6 +240,11 @@ public sealed class ActivoService : IActivoService
                 $"No se pudo guardar el activo '{dto.Codigo}': ya existe un activo con ese código o código de inventario.");
         }
 
+        if (string.Equals(activo.Estado, EstadoBaja, StringComparison.OrdinalIgnoreCase))
+        {
+            await _notificaciones.RegistrarConstanciaBajaAsync(activo, cancellationToken);
+        }
+
         return ResultadoOperacion.Ok($"El activo {activo.Codigo} se creó correctamente.");
     }
 
@@ -257,6 +266,8 @@ public sealed class ActivoService : IActivoService
         {
             return ResultadoOperacion.Error("El activo solicitado no existe.");
         }
+
+        var estadoAnterior = activo.Estado;
 
         var duplicado = await VerificarDuplicadoAsync(dto, activo.Id, cancellationToken);
 
@@ -306,6 +317,14 @@ public sealed class ActivoService : IActivoService
         {
             return ResultadoOperacion.Error(
                 $"No se pudieron guardar los cambios del activo '{dto.Codigo}': ya existe un activo con ese código o código de inventario.");
+        }
+
+        // Al pasar a Baja se deja la constancia en Notificaciones para que el
+        // historial de bajas sea consultable por código.
+        if (!string.Equals(estadoAnterior, EstadoBaja, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(activo.Estado, EstadoBaja, StringComparison.OrdinalIgnoreCase))
+        {
+            await _notificaciones.RegistrarConstanciaBajaAsync(activo, cancellationToken);
         }
 
         return ResultadoOperacion.Ok($"Los cambios del activo {activo.Codigo} se guardaron correctamente.");

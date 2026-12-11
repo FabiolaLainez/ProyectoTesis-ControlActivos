@@ -1,5 +1,6 @@
 using AssetManager.Application.Common;
 using AssetManager.Application.Dtos.Configuracion;
+using AssetManager.Application.Dtos.Notificacion;
 using AssetManager.Application.Interfaces;
 using AssetManager.Domain.Entities;
 using AssetManager.Infrastructure.Data;
@@ -71,6 +72,53 @@ public sealed class ConfiguracionService : IConfiguracionService
         configuracion.EmailContacto = Normalizar(dto.EmailContacto);
         configuracion.ImagenesPath = dto.ImagenesPath.Trim();
         configuracion.LogoPath = Normalizar(dto.LogoPath);
+        configuracion.FechaModificacion = DateTime.UtcNow;
+        configuracion.ModificadoPor = _currentUser.Nombre ?? "Sistema";
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        InvalidarCache();
+
+        return ResultadoOperacion.Ok("La configuración general se guardó correctamente.");
+    }
+
+    public async Task<NotificacionConfiguracionDto> ObtenerNotificacionesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var configuracion = await _dbContext.ConfiguracionesGenerales
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == ConfiguracionGeneral.IdUnico, cancellationToken);
+
+        return configuracion is null
+            ? new NotificacionConfiguracionDto()
+            : new NotificacionConfiguracionDto
+            {
+                AniosVidaUtil = configuracion.AniosVidaUtil,
+                EmailsNotificacionBajas = configuracion.EmailsNotificacionBajas,
+                EmailsEncargadoAf = configuracion.EmailsEncargadoAf
+            };
+    }
+
+    public async Task<ResultadoOperacion> GuardarNotificacionesAsync(
+        NotificacionConfiguracionDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var configuracion = await _dbContext.ConfiguracionesGenerales
+            .FirstOrDefaultAsync(c => c.Id == ConfiguracionGeneral.IdUnico, cancellationToken);
+
+        if (configuracion is null)
+        {
+            configuracion = new ConfiguracionGeneral
+            {
+                Id = ConfiguracionGeneral.IdUnico,
+                NombreEmpresa = "Hospital Bendaña",
+                ImagenesPath = @"C:\AssetManager\Fotos"
+            };
+
+            _dbContext.ConfiguracionesGenerales.Add(configuracion);
+        }
+
+        // Solo se tocan los ajustes de notificaciones: empresa, logo y ruta
+        // de imágenes quedan intactos.
         configuracion.AniosVidaUtil = dto.AniosVidaUtil;
         configuracion.EmailsNotificacionBajas = Normalizar(dto.EmailsNotificacionBajas);
         configuracion.EmailsEncargadoAf = Normalizar(dto.EmailsEncargadoAf);
@@ -80,7 +128,7 @@ public sealed class ConfiguracionService : IConfiguracionService
         await _dbContext.SaveChangesAsync(cancellationToken);
         InvalidarCache();
 
-        return ResultadoOperacion.Ok("La configuración general se guardó correctamente.");
+        return ResultadoOperacion.Ok("La configuración de notificaciones se guardó correctamente.");
     }
 
     public void InvalidarCache() => _cache.Remove(ClaveCache);
@@ -100,9 +148,6 @@ public sealed class ConfiguracionService : IConfiguracionService
             EmailContacto = configuracion.EmailContacto,
             ImagenesPath = configuracion.ImagenesPath,
             LogoPath = configuracion.LogoPath,
-            AniosVidaUtil = configuracion.AniosVidaUtil,
-            EmailsNotificacionBajas = configuracion.EmailsNotificacionBajas,
-            EmailsEncargadoAf = configuracion.EmailsEncargadoAf,
             FechaModificacion = configuracion.FechaModificacion,
             ModificadoPor = configuracion.ModificadoPor
         };
@@ -111,8 +156,7 @@ public sealed class ConfiguracionService : IConfiguracionService
     private static ConfiguracionGeneralDto CrearPredeterminada() => new()
     {
         NombreEmpresa = "Hospital Bendaña",
-        ImagenesPath = @"C:\AssetManager\Fotos",
-        AniosVidaUtil = 5
+        ImagenesPath = @"C:\AssetManager\Fotos"
     };
 
     private static ConfiguracionGeneralDto Clonar(ConfiguracionGeneralDto origen) => new()
@@ -123,9 +167,6 @@ public sealed class ConfiguracionService : IConfiguracionService
         EmailContacto = origen.EmailContacto,
         ImagenesPath = origen.ImagenesPath,
         LogoPath = origen.LogoPath,
-        AniosVidaUtil = origen.AniosVidaUtil,
-        EmailsNotificacionBajas = origen.EmailsNotificacionBajas,
-        EmailsEncargadoAf = origen.EmailsEncargadoAf,
         FechaModificacion = origen.FechaModificacion,
         ModificadoPor = origen.ModificadoPor
     };

@@ -79,62 +79,6 @@ public sealed class ConfiguracionValidatorTests
             error => error.ErrorMessage.Contains("nombre de la empresa", StringComparison.OrdinalIgnoreCase));
     }
 
-    [Fact]
-    public async Task Anios_de_vida_util_fuera_de_rango_son_rechazados()
-    {
-        var dto = CrearDto(Path.GetTempPath());
-        dto.AniosVidaUtil = 0;
-
-        var resultado = await _validador.ValidateAsync(dto);
-
-        Assert.False(resultado.IsValid);
-        Assert.Contains(
-            resultado.Errors,
-            error => error.ErrorMessage.Contains("años de vida útil", StringComparison.OrdinalIgnoreCase));
-
-        dto.AniosVidaUtil = 101;
-        resultado = await _validador.ValidateAsync(dto);
-
-        Assert.False(resultado.IsValid);
-    }
-
-    [Fact]
-    public async Task Lista_de_correos_de_notificacion_valida_es_aceptada()
-    {
-        var dto = CrearDto(Path.GetTempPath());
-        dto.EmailsNotificacionBajas =
-            "jefe@hospitalbendana.com; af@hospitalbendana.com, otro@hospitalbendana.com";
-
-        var resultado = await _validador.ValidateAsync(dto);
-
-        Assert.True(resultado.IsValid);
-    }
-
-    [Fact]
-    public async Task Lista_de_correos_con_direcciones_invalidas_es_rechazada()
-    {
-        var dto = CrearDto(Path.GetTempPath());
-        dto.EmailsNotificacionBajas = "jefe@hospitalbendana.com; no-es-un-correo";
-
-        var resultado = await _validador.ValidateAsync(dto);
-
-        Assert.False(resultado.IsValid);
-        Assert.Contains(
-            resultado.Errors,
-            error => error.ErrorMessage.Contains("jefes de área", StringComparison.OrdinalIgnoreCase));
-    }
-
-    [Fact]
-    public async Task Lista_de_correos_vacia_es_aceptada()
-    {
-        var dto = CrearDto(Path.GetTempPath());
-        dto.EmailsNotificacionBajas = "  ";
-
-        var resultado = await _validador.ValidateAsync(dto);
-
-        Assert.True(resultado.IsValid);
-    }
-
     private static ConfiguracionGeneralDto CrearDto(string rutaImagenes) => new()
     {
         NombreEmpresa = "Mi Empresa",

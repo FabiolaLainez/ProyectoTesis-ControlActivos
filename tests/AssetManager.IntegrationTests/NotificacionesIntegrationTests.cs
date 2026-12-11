@@ -1,10 +1,14 @@
 using System.Net;
+using AssetManager.Application.Dtos.Activos;
 using AssetManager.Application.Interfaces;
 using AssetManager.Domain.Entities;
 using AssetManager.Domain.Security;
+using AssetManager.Infrastructure.Data;
 using AssetManager.IntegrationTests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace AssetManager.IntegrationTests;
 
@@ -424,6 +428,236 @@ public sealed class NotificacionesIntegrationTests : IntegrationTestBase
         Assert.Equal(EstadosAutorizacion.Pendiente, despues.EstadoAutorizacion);
     }
 
+    [Fact]
+    public async Task Baja_desde_el_catalogo_deja_constancia_consultable_por_codigo()
+    {
+        await ConfigurarCorreosAsync(CorreoJefe);
+        await AgregarActivoAsync("992-BAJA-CAT", estado: "Operativo");
+
+        // Dar de baja desde el servicio del catálogo (mismo camino que el formulario).
+        using (var alcance = Factory.Services.CreateScope())
+        {
+            var servicio = alcance.ServiceProvider.GetRequiredService<IActivoService>();
+            var dto = await servicio.ObtenerAsync("992-BAJA-CAT");
+
+            Assert.NotNull(dto);
+            dto.Estado = "Baja";
+
+            var resultado = await servicio.ActualizarAsync(dto, [], [], rutaFacturaPdf: null);
+
+            Assert.True(resultado.Exito, resultado.Mensaje);
+        }
+
+        var constancia = await ConsultarDbAsync(async db =>
+            await db.Notificaciones.AsNoTracking()
+                .SingleOrDefaultAsync(n => n.CodigoActivo == "992-BAJA-CAT"));
+
+        Assert.NotNull(constancia);
+        Assert.Equal(TiposNotificacion.Baja, constancia.Tipo);
+        Assert.Equal(EstadosEnvioNotificacion.SinCorreo, constancia.EstadoEnvio);
+        Assert.Equal(EstadosAutorizacion.Ejecutada, constancia.EstadoAutorizacion);
+
+        // La constancia no tiene correo asociado: reenviar debe rechazarse.
+        using (var alcance = Factory.Services.CreateScope())
+        {
+            var notificaciones = alcance.ServiceProvider.GetRequiredService<INotificacionService>();
+            var reenvio = await notificaciones.ReenviarAsync(constancia.Id);
+
+            Assert.False(reenvio.Exito);
+            Assert.Contains("no tiene correo", reenvio.Mensaje, StringComparison.OrdinalIgnoreCase);
+        }
+
+        await IniciarSesionComoAdministradorAsync();
+
+        var listado = WebUtility.HtmlDecode(
+            await (await Client.GetAsync("/Notificaciones?Texto=992-BAJA-CAT"))
+                .Content.ReadAsStringAsync());
+
+        Assert.Contains("992-BAJA-CAT", listado, StringComparison.Ordinal);
+        Assert.Contains("Sin correo", listado, StringComparison.Ordinal);
+        Assert.Contains("Baja ejecutada", listado, StringComparison.Ordinal);
+        Assert.Contains(CorreoJefe, listado, StringComparison.Ordinal);
+
+        var detalle = WebUtility.HtmlDecode(
+            await (await Client.GetAsync($"/Notificaciones/Detalle/{constancia.Id}"))
+                .Content.ReadAsStringAsync());
+
+        Assert.Contains("Constancia de baja", detalle, StringComparison.Ordinal);
+        Assert.DoesNotContain("Reenviar correo", detalle, StringComparison.Ordinal);
+        Assert.DoesNotContain("Mensaje enviado", detalle, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Crear_un_activo_ya_en_baja_tambien_deja_constancia()
+    {
+        using var alcance = Factory.Services.CreateScope();
+        var servicio = alcance.ServiceProvider.GetRequiredService<IActivoService>();
+
+        var resultado = await servicio.CrearAsync(
+            new ActivoFormDto
+            {
+                Codigo = "990-ALTA-BAJA",
+                CodigoInventario = "00990",
+                DescripcionEquipo = "Equipo dado de alta en baja",
+                CentroCostosDepartamento = "Enfermería",
+                Ubicacion = "Piso 1",
+                Marca = "Genérica",
+                Estado = "Baja",
+                Linea = "Equipo",
+                Tipo = "Propio",
+                Responsable = "María López",
+                FechaFactura = null
+            },
+            [],
+            rutaFacturaPdf: null);
+
+        Assert.True(resultado.Exito, resultado.Mensaje);
+
+        var constancia = await ConsultarDbAsync(async db =>
+            await db.Notificaciones.AsNoTracking()
+                .SingleOrDefaultAsync(n => n.CodigoActivo == "990-ALTA-BAJA"));
+
+        Assert.NotNull(constancia);
+        Assert.Equal(TiposNotificacion.Baja, constancia.Tipo);
+
+        // Sin fecha de factura no hay fecha de fin de vida útil.
+        Assert.Null(constancia.FechaFinVidaUtil);
+    }
+
+    [Fact]
+    public async Task El_seed_crea_la_constancia_de_los_activos_dados_de_baja()
+    {
+        // Activos dados de baja antes de existir las constancias (p. ej. el 371):
+        // el arranque debe completar sus registros para que aparezcan al buscar.
+        await AgregarActivoAsync("991-BAJA-SEED", estado: "Baja");
+
+        var configuration = Factory.Services.GetRequiredService<IConfiguration>();
+        var logger = Factory.Services.GetRequiredService<ILoggerFactory>().CreateLogger("DbSeeder");
+
+        await DbSeeder.SeedAsync(Factory.Services, configuration, logger);
+
+        var constancia = await ConsultarDbAsync(async db =>
+            await db.Notificaciones.AsNoTracking()
+                .SingleOrDefaultAsync(n => n.CodigoActivo == "991-BAJA-SEED"));
+
+        Assert.NotNull(constancia);
+        Assert.Equal(TiposNotificacion.Baja, constancia.Tipo);
+        Assert.Equal(EstadosEnvioNotificacion.SinCorreo, constancia.EstadoEnvio);
+
+        // Idempotente: reejecutar el seed no duplica la constancia.
+        await DbSeeder.SeedAsync(Factory.Services, configuration, logger);
+
+        var total = await ConsultarDbAsync(async db =>
+            await db.Notificaciones.CountAsync(n => n.CodigoActivo == "991-BAJA-SEED"));
+
+        Assert.Equal(1, total);
+    }
+
+    [Fact]
+    public async Task Configuracion_de_notificaciones_se_abre_y_guarda_desde_el_modulo()
+    {
+        await IniciarSesionComoAdministradorAsync();
+
+        var vista = await Client.GetAsync("/Notificaciones/Configuracion");
+        var htmlVista = await vista.Content.ReadAsStringAsync();
+        var textoVista = WebUtility.HtmlDecode(htmlVista);
+
+        Assert.Equal(HttpStatusCode.OK, vista.StatusCode);
+        Assert.Contains("Configuración de notificaciones", textoVista, StringComparison.Ordinal);
+        Assert.Contains("Años de vida útil para alertas de baja", textoVista, StringComparison.Ordinal);
+
+        var respuesta = await PostFormAsync(
+            "/Notificaciones/Configuracion",
+            new Dictionary<string, string?>
+            {
+                ["AniosVidaUtil"] = "7",
+                ["EmailsNotificacionBajas"] = "jefe.area@hospitalbendana.com",
+                ["EmailsEncargadoAf"] = "encargado.af@hospitalbendana.com"
+            },
+            "/Notificaciones/Configuracion");
+
+        Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+
+        var guardado = await ConsultarDbAsync(db => Task.FromResult(
+            db.ConfiguracionesGenerales.AsNoTracking()
+                .Select(c => new
+                {
+                    c.AniosVidaUtil,
+                    c.EmailsNotificacionBajas,
+                    c.EmailsEncargadoAf
+                })
+                .Single()));
+
+        Assert.Equal(7, guardado.AniosVidaUtil);
+        Assert.Equal("jefe.area@hospitalbendana.com", guardado.EmailsNotificacionBajas);
+        Assert.Equal("encargado.af@hospitalbendana.com", guardado.EmailsEncargadoAf);
+
+        // La configuración general ya no ofrece estos ajustes.
+        var general = await Client.GetAsync("/Configuracion");
+        var htmlGeneral = WebUtility.HtmlDecode(await general.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, general.StatusCode);
+        Assert.DoesNotContain("Años de vida útil para alertas", htmlGeneral, StringComparison.Ordinal);
+        Assert.DoesNotContain("EmailsNotificacionBajas", htmlGeneral, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Configuracion_de_notificaciones_rechaza_valores_invalidos()
+    {
+        await IniciarSesionComoAdministradorAsync();
+
+        var anios = await PostFormAsync(
+            "/Notificaciones/Configuracion",
+            new Dictionary<string, string?> { ["AniosVidaUtil"] = "0" },
+            "/Notificaciones/Configuracion");
+
+        var htmlAnios = WebUtility.HtmlDecode(await anios.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, anios.StatusCode);
+        Assert.Contains("Los años de vida útil deben estar entre 1 y 100", htmlAnios, StringComparison.Ordinal);
+
+        var correos = await PostFormAsync(
+            "/Notificaciones/Configuracion",
+            new Dictionary<string, string?>
+            {
+                ["AniosVidaUtil"] = "5",
+                ["EmailsNotificacionBajas"] = "no-es-un-correo"
+            },
+            "/Notificaciones/Configuracion");
+
+        var htmlCorreos = WebUtility.HtmlDecode(await correos.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, correos.StatusCode);
+        Assert.Contains("jefes de área", htmlCorreos, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Consulta_puede_ver_pero_no_guardar_la_configuracion_de_notificaciones()
+    {
+        var consulta = await CrearUsuarioAsync(
+            "consulta.config.notif@hospitalbendana.com",
+            "Clave123!",
+            debeCambiarPassword: false,
+            RolesSistema.Consulta);
+
+        await IniciarSesionAsync(consulta.Email!, "Clave123!");
+
+        var vista = await Client.GetAsync("/Notificaciones/Configuracion");
+
+        Assert.Equal(HttpStatusCode.OK, vista.StatusCode);
+
+        var respuesta = await PostFormAsync(
+            "/Notificaciones/Configuracion",
+            new Dictionary<string, string?> { ["AniosVidaUtil"] = "9" },
+            "/Notificaciones/Configuracion");
+
+        Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+        Assert.Contains(
+            "/Account/AccesoDenegado",
+            respuesta.Headers.Location?.OriginalString ?? string.Empty,
+            StringComparison.OrdinalIgnoreCase);
+    }
+
     private async Task CerrarSesionAsync()
     {
         var respuesta = await PostFormAsync(
@@ -508,6 +742,30 @@ public sealed class NotificacionesIntegrationTests : IntegrationTestBase
                 Tipo = "Propio",
                 Responsable = "María López",
                 FechaFactura = DateTime.UtcNow.Date.AddYears(-5).AddDays(10)
+            });
+
+            await dbContext.SaveChangesAsync();
+            return 0;
+        });
+    }
+
+    private async Task AgregarActivoAsync(string codigo, string estado)
+    {
+        await ConsultarDbAsync(async dbContext =>
+        {
+            dbContext.Activos.Add(new Activo
+            {
+                Codigo = codigo,
+                CodigoInventario = codigo,
+                DescripcionEquipo = "Equipo de prueba",
+                CentroCostosDepartamento = "Enfermería",
+                Ubicacion = "Piso 1",
+                Marca = "Genérica",
+                Estado = estado,
+                Linea = "Equipo",
+                Tipo = "Propio",
+                Responsable = "María López",
+                FechaFactura = DateTime.UtcNow.Date.AddYears(-6)
             });
 
             await dbContext.SaveChangesAsync();

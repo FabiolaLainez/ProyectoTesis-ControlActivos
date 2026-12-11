@@ -50,6 +50,26 @@ public sealed class CorreoCapturado : IEmailSender
             return coincidencia.Success ? coincidencia.Groups[1].Value : null;
         }
     }
+
+    /// <summary>Devuelve el primer enlace href del último correo enviado al destinatario.</summary>
+    public string? ObtenerUltimoEnlace(string destinatario)
+    {
+        lock (_candado)
+        {
+            var mensaje = _mensajes.LastOrDefault(correo =>
+                string.Equals(correo.Destinatario, destinatario, StringComparison.OrdinalIgnoreCase));
+
+            if (mensaje is null)
+            {
+                return null;
+            }
+
+            var coincidencia = Regex.Match(mensaje.CuerpoHtml, "href=\"([^\"]+)\"", RegexOptions.IgnoreCase);
+            return coincidencia.Success
+                ? System.Net.WebUtility.HtmlDecode(coincidencia.Groups[1].Value)
+                : null;
+        }
+    }
 }
 
 public sealed record CorreoEnviado(string Destinatario, string Asunto, string CuerpoHtml);

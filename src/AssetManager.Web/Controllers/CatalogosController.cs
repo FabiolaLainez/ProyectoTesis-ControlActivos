@@ -54,7 +54,7 @@ public sealed class CatalogosController : Controller
         var resultado = await _catalogos.CrearAsync(
             modelo.Formulario.Tipo,
             modelo.Formulario.Nombre,
-            modelo.Formulario.CuentaContable,
+            modelo.Formulario.CuentaDepartamento,
             cancellationToken);
 
         if (!resultado.Exito)
@@ -83,7 +83,7 @@ public sealed class CatalogosController : Controller
             modelo.Formulario.Tipo,
             modelo.Formulario.Id ?? 0,
             modelo.Formulario.Nombre,
-            modelo.Formulario.CuentaContable,
+            modelo.Formulario.CuentaDepartamento,
             cancellationToken);
 
         if (!resultado.Exito)
@@ -143,7 +143,7 @@ public sealed class CatalogosController : Controller
                 Tipo = tipo,
                 Id = item.Id,
                 Nombre = item.Nombre,
-                CuentaContable = item.CuentaContable
+                CuentaDepartamento = item.CuentaDepartamento
             };
         }
 

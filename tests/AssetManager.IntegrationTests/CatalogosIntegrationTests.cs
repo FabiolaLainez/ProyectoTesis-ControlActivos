@@ -17,8 +17,9 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         Assert.Contains("Estados", texto);
-        Assert.Contains("Operativo", texto);
-        Assert.Contains("En mantenimiento", texto);
+        Assert.Contains("Nuevo", texto);
+        Assert.Contains("Usado", texto);
+        Assert.Contains("Baja", texto);
         Assert.Contains(">Agregar</button>", html);
         Assert.Contains(">Editar</a>", html);
         Assert.Contains(">Eliminar</button>", html);
@@ -49,14 +50,14 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
             new Dictionary<string, string?>
             {
                 ["Formulario.Tipo"] = "Estado",
-                ["Formulario.Nombre"] = "Operativo"
+                ["Formulario.Nombre"] = "Nuevo"
             },
             rutaToken: "/Catalogos/Estado");
 
         var texto = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
-        Assert.Contains("Ya existe «Operativo» en el catálogo de estados", texto);
+        Assert.Contains("Ya existe «Nuevo» en el catálogo de estados", texto);
     }
 
     [Fact]
@@ -106,14 +107,14 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
     {
         await IniciarSesionComoAdministradorAsync();
 
-        // "Operativo" es el estado de los activos de prueba.
+        // "Usado" es el estado de los activos de prueba.
         var id = await ConsultarDbAsync(db => Task.FromResult(
             db.Estados
-                .Where(estado => estado.Nombre == "Operativo")
+                .Where(estado => estado.Nombre == "Usado")
                 .Select(estado => estado.Id)
                 .FirstOrDefault()));
 
-        Assert.True(id > 0, "No existe el estado Operativo en la base de prueba.");
+        Assert.True(id > 0, "No existe el estado Usado en la base de prueba.");
 
         var respuesta = await PostFormAsync(
             $"/Catalogos/Eliminar?id={id}&tipo=Estado",
@@ -127,10 +128,10 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
         var texto = WebUtility.HtmlDecode(
             await (await Client.GetAsync(destino)).Content.ReadAsStringAsync());
 
-        Assert.Contains("No se puede eliminar «Operativo»: lo están usando", texto);
+        Assert.Contains("No se puede eliminar «Usado»: lo están usando", texto);
 
         var sigue = await ConsultarDbAsync(db => Task.FromResult(
-            db.Estados.Count(estado => estado.Nombre == "Operativo")));
+            db.Estados.Count(estado => estado.Nombre == "Usado")));
 
         Assert.Equal(1, sigue);
     }
@@ -142,7 +143,7 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
 
         var id = await ConsultarDbAsync(db => Task.FromResult(
             db.Estados
-                .Where(estado => estado.Nombre == "Operativo")
+                .Where(estado => estado.Nombre == "Usado")
                 .Select(estado => estado.Id)
                 .FirstOrDefault()));
 
@@ -152,19 +153,19 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
             {
                 ["Formulario.Tipo"] = "Estado",
                 ["Formulario.Id"] = id.ToString(),
-                ["Formulario.Nombre"] = "Operativo nuevo"
+                ["Formulario.Nombre"] = "Usado nuevo"
             },
             rutaToken: $"/Catalogos/Estado?editar={id}");
 
         Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
 
         var actualizados = await ConsultarDbAsync(db => Task.FromResult(
-            db.Activos.Count(activo => activo.Estado == "Operativo nuevo")));
+            db.Activos.Count(activo => activo.Estado == "Usado nuevo")));
 
         Assert.True(actualizados > 0, "El cambio no se propagó a los activos.");
 
         var quedan = await ConsultarDbAsync(db => Task.FromResult(
-            db.Activos.Count(activo => activo.Estado == "Operativo")));
+            db.Activos.Count(activo => activo.Estado == "Usado")));
 
         Assert.Equal(0, quedan);
     }
@@ -176,7 +177,7 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
 
         var id = await ConsultarDbAsync(db => Task.FromResult(
             db.Estados
-                .Where(estado => estado.Nombre == "Operativo")
+                .Where(estado => estado.Nombre == "Usado")
                 .Select(estado => estado.Id)
                 .FirstOrDefault()));
 
@@ -186,14 +187,14 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
             {
                 ["Formulario.Tipo"] = "Estado",
                 ["Formulario.Id"] = id.ToString(),
-                ["Formulario.Nombre"] = "En mantenimiento"
+                ["Formulario.Nombre"] = "Baja"
             },
             rutaToken: $"/Catalogos/Estado?editar={id}");
 
         var texto = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
-        Assert.Contains("Ya existe «En mantenimiento» en el catálogo de estados", texto);
+        Assert.Contains("Ya existe «Baja» en el catálogo de estados", texto);
     }
 
     [Fact]
@@ -203,7 +204,7 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
 
         var id = await ConsultarDbAsync(db => Task.FromResult(
             db.Estados
-                .Where(estado => estado.Nombre == "Operativo")
+                .Where(estado => estado.Nombre == "Usado")
                 .Select(estado => estado.Id)
                 .FirstOrDefault()));
 
@@ -211,13 +212,13 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
         var html = await respuesta.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
-        Assert.Contains("Editar «Operativo»", WebUtility.HtmlDecode(html));
-        Assert.Contains("value=\"Operativo\"", html);
+        Assert.Contains("Editar «Usado»", WebUtility.HtmlDecode(html));
+        Assert.Contains("value=\"Usado\"", html);
         Assert.Contains("Actualizar", html);
     }
 
     [Fact]
-    public async Task Departamentos_muestra_la_lista_con_cuenta_contable()
+    public async Task Departamentos_muestra_la_lista_con_cuenta_departamento()
     {
         await IniciarSesionComoAdministradorAsync();
 
@@ -229,14 +230,14 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
         Assert.Contains("Departamentos", texto);
         Assert.Contains("Administración", texto);
         Assert.Contains("Consulta Externa", texto);
-        Assert.Contains("Cuenta contable", texto);
+        Assert.Contains("Cuenta de departamento", texto);
         Assert.Contains(">Agregar</button>", html);
         Assert.Contains(">Editar</a>", html);
         Assert.Contains(">Eliminar</button>", html);
     }
 
     [Fact]
-    public async Task Alta_de_departamento_guarda_la_cuenta_contable()
+    public async Task Alta_de_departamento_guarda_la_cuenta_departamento()
     {
         await IniciarSesionComoAdministradorAsync();
 
@@ -246,7 +247,7 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
             {
                 ["Formulario.Tipo"] = "Departamento",
                 ["Formulario.Nombre"] = "Imagenología",
-                ["Formulario.CuentaContable"] = "1.1.05"
+                ["Formulario.CuentaDepartamento"] = "101-07"
             },
             rutaToken: "/Catalogos/Departamento");
 
@@ -256,15 +257,15 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
             await (await Client.GetAsync("/Catalogos/Departamento")).Content.ReadAsStringAsync());
 
         Assert.Contains("Imagenología", listado);
-        Assert.Contains("1.1.05", listado);
+        Assert.Contains("101-07", listado);
 
         var guardado = await ConsultarDbAsync(db => Task.FromResult(
             db.Departamentos
                 .Where(d => d.Nombre == "Imagenología")
-                .Select(d => d.CuentaContable)
+                .Select(d => d.CuentaDepartamento)
                 .FirstOrDefault()));
 
-        Assert.Equal("1.1.05", guardado);
+        Assert.Equal("101-07", guardado);
     }
 
     [Fact]
@@ -320,7 +321,7 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
                 ["Formulario.Tipo"] = "Departamento",
                 ["Formulario.Id"] = id.ToString(),
                 ["Formulario.Nombre"] = "Consulta externa norte",
-                ["Formulario.CuentaContable"] = "1.1.09"
+                ["Formulario.CuentaDepartamento"] = "101-08"
             },
             rutaToken: $"/Catalogos/Departamento?editar={id}");
 
@@ -339,10 +340,10 @@ public sealed class CatalogosIntegrationTests : IntegrationTestBase
         var cuenta = await ConsultarDbAsync(db => Task.FromResult(
             db.Departamentos
                 .Where(d => d.Id == id)
-                .Select(d => d.CuentaContable)
+                .Select(d => d.CuentaDepartamento)
                 .FirstOrDefault()));
 
-        Assert.Equal("1.1.09", cuenta);
+        Assert.Equal("101-08", cuenta);
     }
 
     [Fact]

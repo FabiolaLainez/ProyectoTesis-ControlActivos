@@ -41,9 +41,12 @@ public sealed class DetalleActivoHandler
             query.PageSize,
             cancellationToken);
 
+        var imagenes = await _activos.ObtenerImagenesAsync(activo.Codigo, cancellationToken);
+
         return new DetalleActivoDto
         {
             Activo = activo,
+            Imagenes = imagenes,
             Historial = historial
         };
     }

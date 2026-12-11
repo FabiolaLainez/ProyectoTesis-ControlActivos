@@ -201,7 +201,7 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Ro
             entidad.ToTable("Departamentos");
             entidad.HasKey(d => d.Id);
             entidad.Property(d => d.Nombre).IsRequired().HasMaxLength(100);
-            entidad.Property(d => d.CuentaContable).HasMaxLength(20);
+            entidad.Property(d => d.CuentaDepartamento).HasMaxLength(20);
             entidad.HasIndex(d => d.Nombre).IsUnique();
         });
 

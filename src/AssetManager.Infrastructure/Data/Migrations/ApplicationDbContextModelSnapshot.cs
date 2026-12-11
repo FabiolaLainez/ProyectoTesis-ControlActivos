@@ -404,7 +404,7 @@ namespace AssetManager.Infrastructure.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("CuentaContable")
+                    b.Property<string>("CuentaDepartamento")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
@@ -635,7 +635,7 @@ namespace AssetManager.Infrastructure.Data.Migrations
                     b.Property<DateTime?>("FechaFactura")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("FechaFinVidaUtil")
+                    b.Property<DateTime?>("FechaFinVidaUtil")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("FechaGeneracion")

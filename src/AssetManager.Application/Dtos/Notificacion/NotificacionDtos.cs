@@ -28,7 +28,8 @@ public class NotificacionListadoDto
 
     public string? DescripcionActivo { get; set; }
 
-    public DateTime FechaFinVidaUtil { get; set; }
+    /// <summary>Null en constancias de baja de activos sin fecha de factura.</summary>
+    public DateTime? FechaFinVidaUtil { get; set; }
 
     public DateTime FechaGeneracion { get; set; }
 
@@ -62,8 +63,8 @@ public sealed class NotificacionDetalleDto : NotificacionListadoDto
     public int Intentos { get; set; }
 
     /// <summary>Días que faltaban para el fin de la vida útil al generarse la alerta.</summary>
-    public int DiasRestantesGeneracion =>
-        (FechaFinVidaUtil.Date - FechaGeneracion.Date).Days;
+    public int? DiasRestantesGeneracion =>
+        FechaFinVidaUtil is { } fechaFin ? (fechaFin.Date - FechaGeneracion.Date).Days : (int?)null;
 
     // ── Autorización de baja ────────────────────────────────────────────
 

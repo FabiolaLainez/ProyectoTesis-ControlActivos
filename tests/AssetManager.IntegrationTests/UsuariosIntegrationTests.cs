@@ -42,6 +42,35 @@ public sealed class UsuariosIntegrationTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task Crear_usuario_con_dominio_no_permitido_es_rechazado()
+    {
+        await IniciarSesionComoAdministradorAsync();
+
+        var respuesta = await PostFormAsync(
+            "/Usuarios/Crear",
+            new Dictionary<string, string?>
+            {
+                ["Usuario.NombreCompleto"] = "Usuario Fuera de Dominio",
+                ["Usuario.Email"] = "fuera.dominio@yahoo.com",
+                ["Usuario.Activo"] = "true",
+                ["Usuario.Rol"] = RolesSistema.Consulta
+            },
+            "/Usuarios/Crear");
+
+        var html = await respuesta.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Contains("Dominios aceptados", html, StringComparison.OrdinalIgnoreCase);
+
+        var usuarioNoCreado = await ConsultarDbAsync(async dbContext =>
+            await dbContext.Users
+                .AsNoTracking()
+                .AnyAsync(u => u.Email == "fuera.dominio@yahoo.com"));
+
+        Assert.False(usuarioNoCreado);
+    }
+
+    [Fact]
     public async Task Primer_acceso_permite_crear_la_contrasena()
     {
         await CrearUsuarioSinPasswordAsync("primer.acceso@hospitalbendana.com", RolesSistema.Consulta);

@@ -1,11 +1,13 @@
+using AssetManager.Application.Common;
 using AssetManager.Application.Dtos.Usuarios;
 using FluentValidation;
+using Microsoft.Extensions.Options;
 
 namespace AssetManager.Application.Validators;
 
 public sealed class UsuarioCrearValidator : AbstractValidator<UsuarioCrearDto>
 {
-    public UsuarioCrearValidator()
+    public UsuarioCrearValidator(IOptions<OpcionesDominiosCorreo> dominiosCorreo)
     {
         RuleFor(x => x.NombreCompleto)
             .NotEmpty().WithMessage("El nombre completo es obligatorio.")
@@ -14,6 +16,7 @@ public sealed class UsuarioCrearValidator : AbstractValidator<UsuarioCrearDto>
         RuleFor(x => x.Email)
             .NotEmpty().WithMessage("El correo electrónico es obligatorio.")
             .EmailAddress().WithMessage("El correo electrónico no es válido.")
+            .DominioPermitido(dominiosCorreo.Value)
             .MaximumLength(256).WithMessage("El correo electrónico no puede superar los 256 caracteres.");
 
         RuleFor(x => x.Rol)
@@ -23,7 +26,7 @@ public sealed class UsuarioCrearValidator : AbstractValidator<UsuarioCrearDto>
 
 public sealed class UsuarioEditarValidator : AbstractValidator<UsuarioEditarDto>
 {
-    public UsuarioEditarValidator()
+    public UsuarioEditarValidator(IOptions<OpcionesDominiosCorreo> dominiosCorreo)
     {
         RuleFor(x => x.Id)
             .NotEmpty().WithMessage("El usuario es obligatorio.");
@@ -35,6 +38,7 @@ public sealed class UsuarioEditarValidator : AbstractValidator<UsuarioEditarDto>
         RuleFor(x => x.Email)
             .NotEmpty().WithMessage("El correo electrónico es obligatorio.")
             .EmailAddress().WithMessage("El correo electrónico no es válido.")
+            .DominioPermitido(dominiosCorreo.Value)
             .MaximumLength(256).WithMessage("El correo electrónico no puede superar los 256 caracteres.");
 
         RuleFor(x => x.Rol)

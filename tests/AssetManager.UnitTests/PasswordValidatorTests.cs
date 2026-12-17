@@ -1,12 +1,16 @@
 using AssetManager.Application.Common;
 using AssetManager.Application.Dtos.Cuenta;
 using AssetManager.Application.Validators;
+using Microsoft.Extensions.Options;
 
 namespace AssetManager.UnitTests;
 
 public sealed class PasswordValidatorTests
 {
-    private readonly PrimerAccesoValidator _validador = new();
+    private static readonly IOptions<OpcionesDominiosCorreo> DominiosPermitidos =
+        Options.Create(new OpcionesDominiosCorreo());
+
+    private readonly PrimerAccesoValidator _validador = new(DominiosPermitidos);
 
     [Theory]
     [InlineData("Corta1!", PoliticaPassword.MensajeLongitud)]

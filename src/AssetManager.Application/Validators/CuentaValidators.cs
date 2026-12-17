@@ -1,15 +1,18 @@
+using AssetManager.Application.Common;
 using AssetManager.Application.Dtos.Cuenta;
 using FluentValidation;
+using Microsoft.Extensions.Options;
 
 namespace AssetManager.Application.Validators;
 
 public sealed class LoginValidator : AbstractValidator<LoginDto>
 {
-    public LoginValidator()
+    public LoginValidator(IOptions<OpcionesDominiosCorreo> dominiosCorreo)
     {
         RuleFor(x => x.Email)
             .NotEmpty().WithMessage("El correo electrónico es obligatorio.")
-            .EmailAddress().WithMessage("El correo electrónico no es válido.");
+            .EmailAddress().WithMessage("El correo electrónico no es válido.")
+            .DominioPermitido(dominiosCorreo.Value);
 
         RuleFor(x => x.Password)
             .NotEmpty().WithMessage("La contraseña es obligatoria.");
@@ -36,21 +39,23 @@ public sealed class CambiarPasswordValidator : AbstractValidator<CambiarPassword
 
 public sealed class RecuperarPasswordValidator : AbstractValidator<RecuperarPasswordDto>
 {
-    public RecuperarPasswordValidator()
+    public RecuperarPasswordValidator(IOptions<OpcionesDominiosCorreo> dominiosCorreo)
     {
         RuleFor(x => x.Email)
             .NotEmpty().WithMessage("El correo electrónico es obligatorio.")
-            .EmailAddress().WithMessage("El correo electrónico no es válido.");
+            .EmailAddress().WithMessage("El correo electrónico no es válido.")
+            .DominioPermitido(dominiosCorreo.Value);
     }
 }
 
 public sealed class ResetPasswordValidator : AbstractValidator<ResetPasswordDto>
 {
-    public ResetPasswordValidator()
+    public ResetPasswordValidator(IOptions<OpcionesDominiosCorreo> dominiosCorreo)
     {
         RuleFor(x => x.Email)
             .NotEmpty().WithMessage("El correo electrónico es obligatorio.")
-            .EmailAddress().WithMessage("El correo electrónico no es válido.");
+            .EmailAddress().WithMessage("El correo electrónico no es válido.")
+            .DominioPermitido(dominiosCorreo.Value);
 
         RuleFor(x => x.Token)
             .NotEmpty().WithMessage("El enlace de recuperación no es válido.");
@@ -66,21 +71,23 @@ public sealed class ResetPasswordValidator : AbstractValidator<ResetPasswordDto>
 
 public sealed class SolicitarReactivacionValidator : AbstractValidator<SolicitarReactivacionDto>
 {
-    public SolicitarReactivacionValidator()
+    public SolicitarReactivacionValidator(IOptions<OpcionesDominiosCorreo> dominiosCorreo)
     {
         RuleFor(x => x.Email)
             .NotEmpty().WithMessage("El correo electrónico es obligatorio.")
-            .EmailAddress().WithMessage("El correo electrónico no es válido.");
+            .EmailAddress().WithMessage("El correo electrónico no es válido.")
+            .DominioPermitido(dominiosCorreo.Value);
     }
 }
 
 public sealed class ReactivarCuentaValidator : AbstractValidator<ReactivarCuentaDto>
 {
-    public ReactivarCuentaValidator()
+    public ReactivarCuentaValidator(IOptions<OpcionesDominiosCorreo> dominiosCorreo)
     {
         RuleFor(x => x.Email)
             .NotEmpty().WithMessage("El correo electrónico es obligatorio.")
-            .EmailAddress().WithMessage("El correo electrónico no es válido.");
+            .EmailAddress().WithMessage("El correo electrónico no es válido.")
+            .DominioPermitido(dominiosCorreo.Value);
 
         RuleFor(x => x.Codigo)
             .NotEmpty().WithMessage("El código de reactivación es obligatorio.")
@@ -90,11 +97,12 @@ public sealed class ReactivarCuentaValidator : AbstractValidator<ReactivarCuenta
 
 public sealed class PrimerAccesoValidator : AbstractValidator<PrimerAccesoDto>
 {
-    public PrimerAccesoValidator()
+    public PrimerAccesoValidator(IOptions<OpcionesDominiosCorreo> dominiosCorreo)
     {
         RuleFor(x => x.Email)
             .NotEmpty().WithMessage("El correo electrónico es obligatorio.")
-            .EmailAddress().WithMessage("El correo electrónico no es válido.");
+            .EmailAddress().WithMessage("El correo electrónico no es válido.")
+            .DominioPermitido(dominiosCorreo.Value);
 
         RuleFor(x => x.Password)
             .PasswordSegura();

@@ -1,10 +1,15 @@
+using AssetManager.Application.Common;
 using AssetManager.Application.Dtos.Cuenta;
 using AssetManager.Application.Validators;
+using Microsoft.Extensions.Options;
 
 namespace AssetManager.UnitTests;
 
 public sealed class ReactivacionValidatorTests
 {
+    private static readonly IOptions<OpcionesDominiosCorreo> DominiosPermitidos =
+        Options.Create(new OpcionesDominiosCorreo());
+
     [Theory]
     [InlineData("123456", true)]
     [InlineData("000000", true)]
@@ -14,7 +19,7 @@ public sealed class ReactivacionValidatorTests
     [InlineData("", false)]
     public void Codigo_de_reactivacion_debe_tener_seis_digitos(string codigo, bool valido)
     {
-        var validador = new ReactivarCuentaValidator();
+        var validador = new ReactivarCuentaValidator(DominiosPermitidos);
 
         var resultado = validador.Validate(new ReactivarCuentaDto
         {
@@ -31,7 +36,7 @@ public sealed class ReactivacionValidatorTests
     [InlineData("", false)]
     public void Solicitud_de_reactivacion_valida_el_correo(string email, bool valido)
     {
-        var validador = new SolicitarReactivacionValidator();
+        var validador = new SolicitarReactivacionValidator(DominiosPermitidos);
 
         var resultado = validador.Validate(new SolicitarReactivacionDto { Email = email });
 

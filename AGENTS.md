@@ -90,6 +90,7 @@ Claves principales en `src/AssetManager.Web/appsettings.json`:
 | `Seguridad:DesactivacionAutomatica` | Activa la revisión diaria de cuentas inactivas (`true`) |
 | `Seguridad:MinutosVigenciaCodigoReactivacion` | Vigencia del código de reactivación (15) |
 | `Seguridad:MaxIntentosCodigoReactivacion` | Intentos permitidos del código de reactivación (5) |
+| `Seguridad:DominiosCorreoPermitidos` | Lista blanca de dominios de correo, separados por `;` o `,` (`hospitalbendana.com;gmail.com;outlook.com`) |
 | `Email:Proveedor` | Proveedor de envío: `Smtp` o `Archivo` (guarda en `Email:CarpetaLocal`) |
 | `Email:Host` | Servidor SMTP; obligatorio si `Email:Proveedor` es `Smtp` |
 | `Email:Port` / `Email:Usuario` | Credenciales SMTP |
@@ -198,6 +199,10 @@ gestionarán desde el catálogo de activos. La empresa inicial del seed es `Hosp
 - Cookies `HttpOnly`, `SameSite=Lax` y `Secure` en producción.
 - Bloqueo de cuenta configurable; los intentos fallidos y el login/logout se auditan
   manualmente desde `AccountController`.
+- Los formularios de cuentas (login, crear/editar usuario, primer acceso,
+  recuperación y reactivación) solo aceptan correos de los dominios de
+  `Seguridad:DominiosCorreoPermitidos`; la regla vive en `ReglasCorreo.DominioPermitido`
+  y las opciones en `OpcionesDominiosCorreo` (una clave vacía vuelve al valor por defecto).
 - Nunca registrar contraseñas, tokens ni hashes en logs o auditoría.
 - El rol **Administrador** no puede renombrarse, debe conservar todos los permisos y
   un usuario no puede desactivarse ni quitarse a sí mismo ese rol.
@@ -232,7 +237,8 @@ dotnet test tests/AssetManager.IntegrationTests/AssetManager.IntegrationTests.cs
 - Las pruebas unitarias cubren política de contraseñas, bloqueo, caché de permisos,
   interceptor de auditoría, validación de `ImagenesPath` y del código de reactivación,
   la calculadora de vida útil, el servicio de notificaciones, las etapas de
-  autorización y el validador de configuración (años de vida útil y listas de correos).
+  autorización, el validador de configuración (años de vida útil y listas de correos)
+  y la lista blanca de dominios de correo.
 
 ## Notas para agentes
 

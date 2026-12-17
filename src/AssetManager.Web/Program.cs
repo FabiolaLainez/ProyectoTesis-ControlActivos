@@ -84,6 +84,11 @@ builder.Services.ConfigureApplicationCookie(opciones =>
     opciones.SlidingExpiration = true;
 });
 
+// Lista blanca de dominios de correo para el login y el resto de formularios de cuentas.
+builder.Services.Configure<OpcionesDominiosCorreo>(opciones =>
+    opciones.Dominios = builder.Configuration[OpcionesDominiosCorreo.Clave]
+        ?? OpcionesDominiosCorreo.ValorPorDefecto);
+
 builder.Services.AddValidatorsFromAssemblyContaining<LoginValidator>();
 builder.Services.AddScoped<ForzarCambioPasswordFilter>();
 builder.Services.AddSingleton<ArchivoImagenService>();

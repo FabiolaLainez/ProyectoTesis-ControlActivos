@@ -57,6 +57,67 @@ decisiones técnicas adoptadas con su justificación.
 
 > Las nuevas entradas se insertan aquí, en la parte superior.
 
+### [2026-12-17] Sesión — Correcciones de Fase 1: dominios de correo en el Login
+**Tipo:** Funcionalidad + Bug
+**Estado:** Completado
+**Commit:** sin commit (cambios en working tree)
+
+**Objetivo**
+- El inicio de sesión (y el resto de formularios de cuentas) debe aceptar **varios
+  dominios** de correo, no solo `hospitalbendana.com`: además del institucional se
+  consideran `gmail.com` y `outlook.com`, con una lista blanca configurable.
+
+**Subtareas**
+1. `appsettings.json`: nueva clave `Seguridad:DominiosCorreoPermitidos`
+   (`hospitalbendana.com;gmail.com;outlook.com`, separados por `;` o `,`).
+2. `Application/Common/OpcionesDominiosCorreo.cs` (nuevo): opciones fuertemente
+   tipadas con la lista, valor por defecto si la clave queda vacía y
+   `DominioPermitido(correo)` (comparación sin mayúsculas/minúsculas; los correos
+   sin `@` se dejan a `EmailAddress()` para no duplicar mensajes).
+3. `Application/Validators/ReglasCorreo.cs` (nuevo): extensión
+   `.DominioPermitido(opciones)` con el mensaje «El dominio del correo no está
+   permitido. Dominios aceptados: …».
+4. Regla aplicada en los 8 validadores de cuentas: `LoginValidator`,
+   `RecuperarPasswordValidator`, `ResetPasswordValidator`,
+   `SolicitarReactivacionValidator`, `ReactivarCuentaValidator`,
+   `PrimerAccesoValidator`, `UsuarioCrearValidator` y `UsuarioEditarValidator`.
+5. `Program.cs`: `Configure<OpcionesDominiosCorreo>` a partir de la configuración;
+   `AssetManager.Application.csproj` referencia `Microsoft.Extensions.Options` 10.0.16.
+6. **Bug encontrado y corregido**: en `/Usuarios/Crear` los errores de FluentValidation
+   se guardaban con clave `Email`, pero la vista anida el DTO bajo `Usuario.`
+   (`asp-validation-for="Usuario.Email"`), así que **ningún mensaje de validación se
+   mostraba**. `ValidacionExtensions.ValidarAsync` ahora acepta un `prefijo` y
+   `UsuariosController.Crear` usa `prefijo: "Usuario"`.
+7. Pruebas: `DominiosCorreoValidatorTests` (7 casos unitarios: dominios permitidos,
+   rechazados, configuración vacía/personalizada, sin `@` y creación de usuario),
+   2 de integración en `LoginTests` (login con `gmail.com` aceptado y `yahoo.com`
+   rechazado) y 1 en `UsuariosIntegrationTests` (alta con dominio no permitido).
+8. Documentación: `AGENTS.md` (clave nueva, regla de dominios y cobertura de pruebas).
+
+**Decisiones**
+- **Lista blanca configurable en `appsettings.json`** y no fija en código: ampliar
+  dominios no exige recompilar; un valor vacío vuelve a los tres por defecto.
+- **La regla vive en los validadores** (todas las pantallas de cuentas), no solo en
+  el Login, para que crear un usuario con un dominio no permitido falle antes de
+  llegar a la base de datos.
+- Los correos sin `@` **no** producen el mensaje de dominios: el formato lo reporta
+  `EmailAddress()`, evitando dos errores para el mismo campo.
+- Se corrigió el bug del prefijo en `/Usuarios/Crear` porque sin él el nuevo mensaje
+  (y todos los existentes) quedaban invisibles en esa pantalla.
+
+**Verificación**
+- `dotnet build AssetManager.slnx` → 0 advertencias / 0 errores.
+- `dotnet test AssetManager.slnx` → 278 pruebas en verde (152 unitarias + 126 integración).
+- `dotnet format --verify-no-changes --no-restore` → sin cambios pendientes.
+
+**Notas / pendientes**
+- Mismo patrón de prefijo ausente en `ActivosController` (`Activo.`),
+  `DepreciacionController` (`Depreciacion.`) y `RolesController` (`Rol.`): sus
+  mensajes de FluentValidation tampoco llegan al campo (los DataAnnotations
+  duplicados sí se ven vía `data-val-*`). Pendiente de decisión del usuario.
+
+---
+
 ### [2026-12-15] Sesión — Invertir orden de Cuenta/Departamento en la ficha
 **Tipo:** Mejora
 **Estado:** Completado

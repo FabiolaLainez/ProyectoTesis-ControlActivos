@@ -106,6 +106,43 @@ public sealed class LoginTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task Login_acepta_correos_de_los_dominios_permitidos()
+    {
+        var usuario = await CrearUsuarioAsync("prueba.domino@gmail.com", "Clave123!");
+
+        var login = await PostFormAsync(
+            "/Account/Login",
+            new Dictionary<string, string?>
+            {
+                ["Email"] = usuario.Email,
+                ["Password"] = "Clave123!"
+            },
+            "/Account/Login");
+
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_rechaza_dominios_fuera_de_la_lista_blanca()
+    {
+        await CrearUsuarioAsync("prueba.domino@yahoo.com", "Clave123!");
+
+        var respuesta = await PostFormAsync(
+            "/Account/Login",
+            new Dictionary<string, string?>
+            {
+                ["Email"] = "prueba.domino@yahoo.com",
+                ["Password"] = "Clave123!"
+            },
+            "/Account/Login");
+
+        var html = await respuesta.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Contains("Dominios aceptados", html, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Login_se_bloquea_al_alcanzar_el_maximo_de_intentos_fallidos()
     {
         var usuario = await CrearUsuarioAsync("bloqueo.integracion@hospitalbendana.com", "Clave123!");

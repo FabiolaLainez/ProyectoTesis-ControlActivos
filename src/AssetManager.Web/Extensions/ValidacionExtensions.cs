@@ -9,11 +9,20 @@ public static class ValidacionExtensions
     /// Ejecuta un validador FluentValidation y agrega sus errores a ModelState.
     /// Devuelve true cuando el modelo es válido.
     /// </summary>
+    /// <param name="controller">Controlador que recibe los errores en su ModelState.</param>
+    /// <param name="validador">Validador FluentValidation del modelo.</param>
+    /// <param name="modelo">Modelo a validar.</param>
+    /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <param name="prefijo">
+    /// Prefijo del DTO en la vista, cuando está anidado (p. ej. <c>Usuario</c> en
+    /// <c>asp-for="Usuario.Email"</c>), para que cada mensaje llegue al campo correcto.
+    /// </param>
     public static async Task<bool> ValidarAsync<T>(
         this Controller controller,
         IValidator<T> validador,
         T modelo,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? prefijo = null)
     {
         var resultado = await validador.ValidateAsync(modelo, cancellationToken);
 
@@ -21,7 +30,9 @@ public static class ValidacionExtensions
         {
             var propiedad = string.IsNullOrWhiteSpace(error.PropertyName)
                 ? string.Empty
-                : error.PropertyName;
+                : string.IsNullOrWhiteSpace(prefijo)
+                    ? error.PropertyName
+                    : $"{prefijo}.{error.PropertyName}";
 
             controller.ModelState.AddModelError(propiedad, error.ErrorMessage);
         }

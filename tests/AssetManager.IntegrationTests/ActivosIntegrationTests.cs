@@ -149,10 +149,10 @@ public sealed class ActivosIntegrationTests : IntegrationTestBase
             Assert.Contains("data-campo=\"Responsable\"", html);
             Assert.Contains("data-campo=\"NumeroFactura\"", html);
 
-            // Pie con las tres líneas de firma.
+            // Pie con las dos líneas de firma.
             Assert.Contains("Elaborado por", texto);
             Assert.Contains("Revisado por", texto);
-            Assert.Contains("Vo.Bo.", texto);
+            Assert.DoesNotContain("Vo.Bo.", texto);
 
             // Contenedores que rellena activos.js al imprimir.
             Assert.Contains("id=\"fichaImagenes\"", html);
@@ -362,6 +362,82 @@ public sealed class ActivosIntegrationTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task Detalle_muestra_el_departamento_con_su_cuenta_y_unidad_en_uno()
+    {
+        await IniciarSesionComoAdministradorAsync();
+
+        var respuesta = await Client.GetAsync("/Activos/Detalle?codigo=371");
+        var texto = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+
+        // La etiqueta ya no es "Centro de costos / Departamento".
+        Assert.DoesNotContain("Centro de costos / Departamento", texto);
+        Assert.Contains("Cuenta / Departamento", texto);
+
+        // El activo de prueba pertenece a Enfermería (cuenta 101-02 en el seed).
+        Assert.Contains("101-02 / Enfermería", texto);
+
+        // Unidad es siempre 1.
+        Assert.Contains("Unidad", texto);
+    }
+
+    [Fact]
+    public async Task Formulario_muestra_el_selector_de_departamento_con_cuenta_y_unidad_fija()
+    {
+        await IniciarSesionComoAdministradorAsync();
+
+        var respuesta = await Client.GetAsync("/Activos/Editar?codigo=371");
+        var texto = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+
+        // Etiqueta nueva y opción con la cuenta junto al nombre.
+        Assert.Contains("Cuenta / Departamento", texto);
+        Assert.Contains("101-02 / Enfermería", texto);
+        Assert.Contains("data-cuenta=\"101-02\"", texto);
+
+        // Unidad: oculto con valor 1 para el POST y visible solo lectura.
+        Assert.Contains("name=\"Activo.Unidad\"", texto);
+        Assert.Contains("value=\"1\"", texto);
+
+        // La hoja de impresión también usa la etiqueta nueva y Unidad en 1.
+        var ficha = texto.IndexOf("id=\"fichaImpresion\"", StringComparison.Ordinal);
+        Assert.True(ficha >= 0, "No se encontró la ficha de impresión.");
+        var cuerpoFicha = texto[ficha..];
+
+        Assert.Contains("Cuenta / Departamento", cuerpoFicha);
+        Assert.Contains("101-02 / Enfermería", cuerpoFicha);
+        Assert.Contains("Unidad", cuerpoFicha);
+        Assert.Contains("1", cuerpoFicha);
+    }
+
+    [Fact]
+    public async Task Reporte_muestra_el_departamento_con_su_cuenta_y_unidad_en_uno()
+    {
+        await IniciarSesionComoAdministradorAsync();
+
+        var respuesta = await Client.GetAsync("/Activos/Reporte?codigo=371");
+        var texto = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+
+        Assert.DoesNotContain("Centro de costos / Departamento", texto);
+        Assert.Contains("Cuenta / Departamento", texto);
+        Assert.Contains("101-02 / Enfermería", texto);
+
+        // Unidad en la ficha del reporte: siempre 1.
+        var identificacion = texto.IndexOf(
+            ">Identificación<",
+            StringComparison.Ordinal);
+        Assert.True(identificacion >= 0, "No se encontró la sección Identificación.");
+        var seccion = texto[identificacion..];
+
+        Assert.Contains("Unidad", seccion);
+        Assert.Contains(">1<", seccion);
+    }
+
+    [Fact]
     public async Task Detalle_muestra_las_imagenes_subidas_y_el_estado_vacio()
     {
         await IniciarSesionComoAdministradorAsync();
@@ -407,6 +483,58 @@ public sealed class ActivosIntegrationTests : IntegrationTestBase
         await IniciarSesionComoAdministradorAsync();
 
         var respuesta = await Client.GetAsync("/Activos/Detalle?codigo=999");
+
+        Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+        Assert.Contains(
+            "/Activos",
+            respuesta.Headers.Location?.OriginalString ?? string.Empty,
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Reporte_muestra_la_ficha_imprimible_con_secciones_y_boton()
+    {
+        await IniciarSesionComoAdministradorAsync();
+
+        var respuesta = await Client.GetAsync("/Activos/Reporte?codigo=371");
+        var html = await respuesta.Content.ReadAsStringAsync();
+        var texto = WebUtility.HtmlDecode(html);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+
+        // Encabezado con los datos de la empresa y las cinco secciones.
+        Assert.Contains("class=\"ficha-empresa\"", html);
+        Assert.Contains("Hospital Bendaña", texto);
+        Assert.Contains("Ficha de activo", texto);
+        Assert.Contains("Identificación", texto);
+        Assert.Contains("Clasificación", texto);
+        Assert.Contains("Factura", texto);
+        Assert.Contains("Imágenes", texto);
+        Assert.Contains("Código de barras", texto);
+
+        // Los datos del activo de prueba.
+        Assert.Contains("00371", texto);
+        Assert.Contains("Enfermería", texto);
+
+        // Pie con las dos líneas de firma.
+        Assert.Contains("Elaborado por", texto);
+        Assert.Contains("Revisado por", texto);
+        Assert.DoesNotContain("Vo.Bo.", texto);
+
+        // Botón de impresión y enlace de vuelta al detalle; sin el
+        // formulario ni la hoja oculta de la vista de edición.
+        Assert.Contains("window.print()", html);
+        Assert.Contains("/Activos/Detalle?codigo=371", html);
+        Assert.DoesNotContain("id=\"formActivo\"", html);
+        Assert.DoesNotContain("id=\"fichaImpresion\"", html);
+    }
+
+    [Fact]
+    public async Task Reporte_con_codigo_inexistente_redirige_al_listado()
+    {
+        await IniciarSesionComoAdministradorAsync();
+
+        var respuesta = await Client.GetAsync("/Activos/Reporte?codigo=999");
 
         Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
         Assert.Contains(

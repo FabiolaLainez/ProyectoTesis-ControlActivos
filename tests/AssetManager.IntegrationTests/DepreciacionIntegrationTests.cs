@@ -719,7 +719,7 @@ public sealed class DepreciacionIntegrationTests : IntegrationTestBase
         Assert.Contains("class=\"ficha-logo\"", htmlEquipo);
         Assert.Contains("Elaborado por", textoEquipo);
         Assert.Contains("Revisado por", textoEquipo);
-        Assert.Contains("Vo.Bo.", textoEquipo);
+        Assert.DoesNotContain("Vo.Bo.", textoEquipo);
 
         // El reporte general también respeta el campo de búsqueda único.
         var porMarca = await Client.GetAsync("/Depreciacion/Reporte?Busqueda=Philips");

@@ -42,6 +42,8 @@
     </div>
     <div class="d-flex flex-wrap gap-2">
         <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+        <a asp-action="Reporte" asp-route-codigo="@Model.Activo.Codigo"
+           class="btn btn-outline-secondary">Imprimir</a>
         @if (puedeEditar)
         {
             <a asp-action="Editar" asp-route-codigo="@Model.Activo.Codigo"
@@ -77,8 +79,21 @@
                 <div>@Model.Activo.Tipo</div>
             </div>
             <div class="col-md-6 col-lg-4">
-                <div class="text-muted small">Centro de costos / Departamento</div>
-                <div>@Model.Activo.CentroCostosDepartamento</div>
+                <div class="text-muted small">Cuenta / Departamento</div>
+                <div>
+                    @if (string.IsNullOrWhiteSpace(Model.Activo.CentroCostosDepartamento))
+                    {
+                        <text>—</text>
+                    }
+                    else if (string.IsNullOrWhiteSpace(Model.CuentaDepartamento))
+                    {
+                        @Model.Activo.CentroCostosDepartamento
+                    }
+                    else
+                    {
+                        @($"{Model.CuentaDepartamento} / {Model.Activo.CentroCostosDepartamento}")
+                    }
+                </div>
             </div>
             <div class="col-md-6 col-lg-4">
                 <div class="text-muted small">Responsable</div>

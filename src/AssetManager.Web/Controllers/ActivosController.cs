@@ -272,11 +272,47 @@ public sealed class ActivosController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        var cuentaDepartamento = await _activos.ObtenerCuentaDepartamentoAsync(
+            detalle.Activo.CentroCostosDepartamento,
+            cancellationToken);
+
         return View(new ActivoDetalleViewModel
         {
             Activo = detalle.Activo,
             Imagenes = detalle.Imagenes,
-            Historial = detalle.Historial
+            Historial = detalle.Historial,
+            CuentaDepartamento = cuentaDepartamento
+        });
+    }
+
+    /// <summary>
+    /// Reporte imprimible de la ficha técnica del activo: los mismos datos
+    /// que la hoja de impresión de «Editar», en una página limpia con el
+    /// layout de impresión (patrón de los reportes de depreciación). Solo
+    /// muestra datos del activo, por lo que basta el permiso de consulta.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> Reporte(string codigo, CancellationToken cancellationToken)
+    {
+        var activo = await _activos.ObtenerAsync(codigo ?? string.Empty, cancellationToken);
+
+        if (activo is null)
+        {
+            TempData["Error"] = "El activo solicitado no existe.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var imagenes = await _activos.ObtenerImagenesAsync(activo.Codigo, cancellationToken);
+
+        var cuentaDepartamento = await _activos.ObtenerCuentaDepartamentoAsync(
+            activo.CentroCostosDepartamento,
+            cancellationToken);
+
+        return View(new ActivoReporteViewModel
+        {
+            Activo = activo,
+            Imagenes = imagenes,
+            CuentaDepartamento = cuentaDepartamento
         });
     }
 
@@ -508,6 +544,7 @@ public sealed class ActivosController : Controller
             EsEdicion = esEdicion,
             ImagenesExistentes = imagenesExistentes ?? [],
             CentrosCostos = catalogos.Departamentos,
+            CuentasDepartamentos = catalogos.CuentasDepartamentos,
             Marcas = catalogos.Marcas,
             Estados = catalogos.Estados,
             Lineas = catalogos.Lineas,

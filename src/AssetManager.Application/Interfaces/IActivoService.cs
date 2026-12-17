@@ -27,6 +27,14 @@ public interface IActivoService
     /// <summary>Valores de los catálogos (estados, marcas, líneas y proveedores) desde la base de datos.</summary>
     Task<CatalogosActivosDto> ObtenerCatalogosAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Cuenta de departamento por nombre para mostrarla junto al nombre
+    /// ("101-02 / Enfermería"); null si el departamento no tiene cuenta.
+    /// </summary>
+    Task<string?> ObtenerCuentaDepartamentoAsync(
+        string nombreDepartamento,
+        CancellationToken cancellationToken = default);
+
     Task<ResultadoOperacion> CrearAsync(
         ActivoFormDto dto,
         IReadOnlyList<string> rutasImagenes,

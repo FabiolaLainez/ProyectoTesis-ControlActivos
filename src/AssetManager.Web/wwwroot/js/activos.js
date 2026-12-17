@@ -228,7 +228,21 @@
         return;
       }
 
-      destino.textContent = formatearCampo(control);
+      let valor = formatearCampo(control);
+
+      // El selector de departamento guarda solo el nombre; la cuenta vive en
+      // la opción elegida y se agrega para la ficha ("101-02 / Enfermería").
+      if (destino.dataset.campo === 'CentroCostosDepartamento'
+          && control.tagName === 'SELECT') {
+        const opcion = control.selectedOptions[0];
+        const cuenta = opcion ? opcion.dataset.cuenta : '';
+
+        if (valor !== '—' && cuenta) {
+          valor = cuenta + ' / ' + valor;
+        }
+      }
+
+      destino.textContent = valor;
     });
 
     prepararFichaImagenes(ficha);

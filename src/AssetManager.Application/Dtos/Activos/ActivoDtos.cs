@@ -68,9 +68,9 @@ public sealed class ActivoFormDto
     [Display(Name = "Unidad")]
     public string? Unidad { get; set; }
 
-    [Required(ErrorMessage = "El centro de costos o departamento es obligatorio.")]
-    [StringLength(150, ErrorMessage = "El centro de costos o departamento no puede superar los 150 caracteres.")]
-    [Display(Name = "Centro de costos / Departamento")]
+    [Required(ErrorMessage = "El departamento es obligatorio.")]
+    [StringLength(150, ErrorMessage = "El departamento no puede superar los 150 caracteres.")]
+    [Display(Name = "Cuenta / Departamento")]
     public string CentroCostosDepartamento { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "La ubicación es obligatoria.")]
@@ -145,6 +145,13 @@ public sealed class CatalogosActivosDto
     public IReadOnlyList<string> Proveedores { get; init; } = [];
 
     public IReadOnlyList<string> Departamentos { get; init; } = [];
+
+    /// <summary>
+    /// Cuenta de departamento por nombre (p. ej. "Enfermería" → "101-02");
+    /// se muestra junto al nombre en formulario, detalle e impresión.
+    /// </summary>
+    public IReadOnlyDictionary<string, string?> CuentasDepartamentos { get; init; } =
+        new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>Resultado del detalle de un activo: resumen, imágenes e historial de depreciación.</summary>

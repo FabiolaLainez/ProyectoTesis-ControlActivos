@@ -57,10 +57,218 @@ decisiones técnicas adoptadas con su justificación.
 
 > Las nuevas entradas se insertan aquí, en la parte superior.
 
+### [2026-12-15] Sesión — Invertir orden de Cuenta/Departamento en la ficha
+**Tipo:** Mejora
+**Estado:** Completado
+**Commit:** sin commit (cambios en working tree)
+
+**Objetivo**
+- Cambiar el formato de la etiqueta y el valor: ahora primero va la **cuenta**
+  y después el **departamento** («101-02 / Enfermería» en lugar de
+  «Enfermería / 101-02»).
+
+**Subtareas**
+1. `Views/Activos/_FormularioActivo.cshtml`: etiqueta del selector →
+   «Cuenta / Departamento»; opciones del selector muestran
+   `{cuenta} / {nombre}`; helper `ConCuenta` invierte el orden; etiqueta de
+   la hoja de impresión → «Cuenta / Departamento».
+2. `Views/Activos/Reporte.cshtml` y `Views/Activos/Detalle.cshtml`: etiqueta
+   y valor combinado con la cuenta primero.
+3. `ActivoDtos.cs`: `[Display(Name = "Cuenta / Departamento")]`.
+4. `activos.js`: al sincronizar la ficha impresa arma `cuenta + ' / ' + valor`.
+5. `IActivoService.cs`: comentario del ejemplo actualizado.
+6. Pruebas: 4 aserciones en `ActivosIntegrationTests` actualizadas
+   («Cuenta / Departamento» y «101-02 / Enfermería»).
+
+**Decisiones**
+- El `value` del select sigue siendo solo el nombre del departamento (dato
+  guardado en BD sin cambios); la cuenta solo se muestra, no se persiste.
+- Los departamentos sin cuenta se muestran solo con el nombre (sin « / »).
+
+**Verificación**
+- `dotnet build AssetManager.slnx` → 0 advertencias, 0 errores
+- `dotnet test AssetManager.slnx` → 142 unitarias + 123 integración, 0 fallos
+- `dotnet format --verify-no-changes` → sin cambios pendientes
+
+**Notas / pendientes**
+- La app estaba corriendo (PID 3276) y hubo que cerrarla para compilar.
+- Persiste sin resolver la consulta del usuario sobre la **línea de firmas**
+  que no aparece al imprimir: se verificó con 3 simulaciones en navegador
+  (aislada, con CSS real y en modo impresión) y las líneas sí se dibujan;
+  se pidió captura al usuario para comparar con la página real.
+
+---
+
+### [2026-12-15] Sesión — Mejoras a la ficha de impresión de activos
+**Tipo:** Funcionalidad / Mejora
+**Estado:** Completado
+**Commit:** sin commit (cambios en working tree)
+
+**Objetivo**
+- Ajustes solicitados en la ficha del activo: descripción y proveedor más
+  a la izquierda, Unidad siempre 1 en todo el sistema, y el campo
+  «Centro de costos / Departamento» pasa a «Departamento / Cuenta» mostrando
+  nombre y cuenta del catálogo (impresión, Detalle y formulario).
+
+**Subtareas**
+1. **Unidad = 1 en todo el sistema**:
+   - `ActivoService.Aplicar` fuerza `activo.Unidad = "1"` al crear/actualizar;
+     `Mapear` también devuelve "1" al leer (registros antiguos muestran 1 sin
+     migración de datos).
+   - `_FormularioActivo.cshtml`: input oculto `name="Activo.Unidad" value="1"`
+     (sin `asp-for` para que el tag helper no lo sustituya) + campo visible
+     readonly con ayuda «el valor es siempre 1».
+   - Hoja de impresión: `Unidad` hardcodeado a `1`.
+2. **Departamento / Cuenta** (etiqueta y valor en las 3 pantallas):
+   - `CatalogosActivosDto` + `ActivoFormViewModel`: nuevo
+     `CuentasDepartamentos` (nombre → cuenta); `ActivoService.ObtenerCatalogosAsync`
+     lo puebla.
+   - Nuevo `IActivoService.ObtenerCuentaDepartamentoAsync(nombre)` para Detalle
+     y Reporte (una sola consulta).
+   - `ActivoDetalleViewModel` y `ActivoReporteViewModel`: propiedad
+     `CuentaDepartamento`; controlador la llena en `Detalle` y `Reporte`.
+   - Vistas: etiqueta «Departamento / Cuenta» con valor «Enfermería / 101-02»
+     en formulario (selector con `data-cuenta` por opción), Detalle, Reporte y
+     hoja de impresión (helper local `ConCuenta`).
+   - `activos.js`: al sincronizar la ficha, agrega la cuenta de la opción
+     elegida al departamento (el `value` del select solo tiene el nombre).
+   - `ActivoDtos` y `ActivoValidator`: etiquetas/mensajes de «centro de costos»
+     → «departamento».
+3. **Descripción y proveedor a la izquierda → todos los valores alineados**
+   (ajustes sucesivos según retroalimentación del usuario):
+   - Iteración 1: `.ficha-campo-ancho` de 42% → 25% la columna de la etiqueta.
+   - Iteración 2: 25% → 20% («que esté más a la izquierda»).
+   - Iteración 3 (final): `.ficha-campos` pasa de **2 columnas a 1 campo por
+     fila** y `.ficha-campo` usa **21%** de etiqueta (equivale al 42% de media
+     columna anterior). Así TODOS los valores —descripción, proveedor,
+     departamento y los que iban en la columna derecha (código de inventario,
+     ubicación, serie)— arrancan en la misma línea vertical; con 2 por fila
+     los de la derecha empezaban a ~71% y no se podían alinear.
+   - `.ficha-campo-ancho` queda como `grid-column: 1/-1` sin plantilla propia
+     (hereda las 21%). Afecta también a los reportes de depreciación (misma
+     clase/rejilla).
+   - Iteración 4 («que quepa en una sola página»): compactación general de
+     `impresion.css` — logo 3.4→2.8rem, márgenes de sección 0.7→0.45rem,
+     filas 0.25rem→0.12rem de gap y 0.1→0.04rem de padding, imágenes
+     6.5→4rem de alto (máx. 6rem de ancho), código de barras 3→2.2rem y pie
+     (margen 1.25→0.8rem, firmas 2.5→1.5rem). Estimación: ~800px de alto
+     contra ~1032px disponibles en A4 con márgenes de 1.2cm.
+4. Pruebas: 3 nuevas en `ActivosIntegrationTests` — Detalle con
+   «Enfermería / 101-02» y Unidad 1, formulario con selector + hoja de
+   impresión, y Reporte con departamento/cuenta y Unidad 1.
+
+**Decisiones**
+- **Unidad sin migración de datos**: se fuerza al leer (`Mapear`) y al
+  escribir (`Aplicar`), así los registros existentes muestran 1 sin crear una
+  migración; el valor real en BD se normaliza solo al guardar.
+- El input oculto de Unidad **no usa `asp-for`**: con `asp-for` el tag helper
+  sustituye `value="1"` por el valor del modelo (vacío al crear), lo que
+  dejaría la ficha impresa sin Unidad en un activo nuevo.
+- **Una sola columna de cuenta** en catálogos: se agregó
+  `CuentasDepartamentos` al DTO en lugar de cambiar el tipo de `Departamentos`
+  (evita romper los selectores y sus pruebas).
+- La clase `.ficha-campo-ancho` es compartida con los reportes de
+  depreciación: el estrechamiento de la etiqueta aplica a todos (consistente).
+
+**Verificación**
+- `dotnet build AssetManager.slnx` → 0 advertencias, 0 errores
+- `dotnet test AssetManager.slnx` → 142 unitarias + 123 integración, 0 fallos
+- `dotnet format --verify-no-changes` → sin cambios pendientes
+
+**Notas / pendientes**
+- Sin commit aún; la app estaba corriendo (PID 8252) y hubo que cerrarla para
+  compilar.
+
+---
+
+### [2026-12-15] Sesión — Retiro de la línea «Vo.Bo.» de las hojas de impresión
+**Tipo:** Mejora
+**Estado:** Completado
+**Commit:** sin commit (cambios en working tree)
+
+**Objetivo**
+- Quitar la tercera línea de firma «Vo.Bo.» (Visto Bueno) del pie de las hojas
+  imprimibles; el usuario indicó que no es necesaria.
+
+**Subtareas**
+1. `Views/Shared/_PieImpresion.cshtml`: se elimina el bloque de firma «Vo.Bo.»;
+   quedan solo **Elaborado por** y **Revisado por**. Comentario del parcial
+   actualizado a «dos líneas de firma».
+2. `wwwroot/css/impresion.css`: `.ficha-firmas` pasa de `repeat(3, …)` a
+   `repeat(2, …)` columnas para que las dos firmas ocupen el ancho completo.
+3. Pruebas: en `ActivosIntegrationTests` (2) y `DepreciacionIntegrationTests` (1)
+   las aserciones de «Vo.Bo.» se cambian a `Assert.DoesNotContain`, verificando
+   que ya no aparezca.
+
+**Decisiones**
+- Afecta a **todas** las hojas imprimibles (ficha de activo, reporte de
+  depreciación), ya que el pie es un parcial compartido — efecto deseado.
+
+**Verificación**
+- `dotnet build AssetManager.slnx` → 0 advertencias, 0 errores
+- `dotnet test AssetManager.slnx` → 142 unitarias + 120 integración, 0 fallos
+- `dotnet format --verify-no-changes` → sin cambios pendientes
+
+**Notas / pendientes**
+- Sin commit aún; la app estaba corriendo (PID 20448) y hubo que cerrarla para
+  compilar.
+
+---
+
+### [2026-12-11] Sesión — Reporte imprimible desde el Detalle del activo
+**Tipo:** Funcionalidad
+**Estado:** Completado
+**Commit:** sin commit (cambios en working tree)
+
+**Objetivo**
+- Poder imprimir la ficha técnica del activo desde la pantalla de **Detalle**;
+  antes solo era posible entrando a **Editar** y pulsando «Imprimir».
+
+**Subtareas**
+1. `ActivosViewModels.cs`: nuevo `ActivoReporteViewModel` (activo + imágenes).
+2. `ActivosController.cs`: nueva acción `Reporte(codigo)` — carga el activo y sus
+   imágenes con `IActivoService`, redirige al listado si no existe; solo requiere
+   el permiso de clase `Activos.Ver` (no muestra datos de depreciación, a
+   diferencia de `Detalle` que exige `Configuracion.Ver`).
+3. `Views/Activos/Reporte.cshtml` (nuevo): vista con `Layout = "_LayoutImpresion"`
+   (patrón de `Depreciacion/Reporte.cshtml`): barra `no-print` con **Volver** al
+   detalle y **Imprimir** (`window.print()`), cabecera/pie con parciales
+   `_CabeceraImpresion`/`_PieImpresion`, y las cinco secciones de la ficha
+   (Identificación, Clasificación, Factura, Imágenes, Código de barras) servidas
+   desde el modelo. El código de barras se muestra solo si
+   `CodigoBarraService.EsCodigoValido` lo acepta (evita un `img` roto con 400).
+4. `Views/Activos/Detalle.cshtml`: botón **Imprimir** en el encabezado (enlace a
+   `Reporte`), junto a Volver/Editar.
+5. `ActivosIntegrationTests.cs`: 2 pruebas nuevas — el reporte muestra secciones,
+   empresa, firmas, botón y datos del activo (y no el formulario ni la hoja
+   oculta de edición); código inexistente redirige al listado.
+
+**Decisiones**
+- **Vista de reporte dedicada** en lugar de reutilizar la hoja oculta de la
+  edición (opción elegida por el usuario): separa la página de detalle del
+  reporte, evita depender de `activos.js` (que sale temprano si no hay
+  `#formActivo`) y sigue el patrón ya existente de los reportes de depreciación.
+- El reporte usa `_LayoutImpresion` (página limpia solo imprimible), no el layout
+  de la aplicación.
+- Permiso `Activos.Ver`: el reporte solo muestra datos generales del activo; no
+  exige `Configuracion.Ver` como sí hace `Detalle` (por el historial de
+  depreciación).
+
+**Verificación**
+- `dotnet build AssetManager.slnx` → 0 advertencias, 0 errores
+- `dotnet test AssetManager.slnx` → 142 unitarias + 120 integración, 0 fallos
+- `dotnet format --verify-no-changes` → sin cambios pendientes
+
+**Notas / pendientes**
+- Sin commit aún; la app estaba corriendo y hubo que cerrarla (PID 20920) para
+  poder compilar.
+
+---
+
 ### [2026-12-04] Sesión — Correcciones: cuenta de departamento, constancias de baja, depreciación, configuración de notificaciones y detalle con imágenes
 **Tipo:** Funcionalidad / Bug / Mejora
 **Estado:** Completado
-**Commit:** sin commit (cambios en working tree desde `0905039`)
+**Commit:** `e5dae24`
 
 **Objetivo**
 - Corregir errores detectados en pruebas manuales y dar las funcionalidades
@@ -127,8 +335,9 @@ decisiones técnicas adoptadas con su justificación.
 - `dotnet format --verify-no-changes` → sin cambios
 
 **Notas / pendientes**
-- Todo sigue **sin commitear** desde `0905039`; sugerido crear el commit de
-  esta sesión.
+- Commit **`e5dae24`** creado el2026-12-11 con todos los cambios de la sesión
+  (64 archivos); esta actualización del registro queda pendiente para el
+  próximo commit.
 - La entrada anterior `[2026-12-03] Pruebas y documentación…` permanece
   marcada «En curso» con su verificación pendiente.
 

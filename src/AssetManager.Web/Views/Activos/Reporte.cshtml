@@ -1,0 +1,153 @@
+@using AssetManager.Web.Services
+@model ActivoReporteViewModel
+@inject CodigoBarraService CodigoBarra
+@{
+    Layout = "_LayoutImpresion";
+    ViewData["Title"] = $"Ficha de activo {Model.Activo.Codigo}";
+    ViewData["TituloImpresion"] = "Ficha de activo";
+
+    // Mismas secciones de la hoja de impresión de «Editar» (ficha técnica),
+    // pero servidas desde el modelo: no hay formulario que sincronizar.
+    var activo = Model.Activo;
+    var barcodeValido = CodigoBarra.EsCodigoValido(activo.CodigoInventario);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <a asp-action="Detalle" asp-route-codigo="@activo.Codigo"
+       class="btn btn-outline-secondary">Volver</a>
+    <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir</button>
+</div>
+
+<partial name="_CabeceraImpresion" />
+
+<section class="ficha-seccion">
+    <h3 class="ficha-seccion-titulo">Identificación</h3>
+    <dl class="ficha-campos">
+        <div class="ficha-campo">
+            <dt>Código</dt>
+            <dd>@activo.Codigo</dd>
+        </div>
+        <div class="ficha-campo">
+            <dt>Código de inventario</dt>
+            <dd>@activo.CodigoInventario</dd>
+        </div>
+        <div class="ficha-campo ficha-campo-ancho">
+            <dt>Descripción del equipo</dt>
+            <dd>@activo.DescripcionEquipo</dd>
+        </div>
+        <div class="ficha-campo">
+            <dt>Unidad</dt>
+            <dd>@(string.IsNullOrWhiteSpace(activo.Unidad) ? "—" : activo.Unidad)</dd>
+        </div>
+        <div class="ficha-campo">
+            <dt>Ubicación</dt>
+            <dd>@activo.Ubicacion</dd>
+        </div>
+        <div class="ficha-campo">
+            <dt>Modelo</dt>
+            <dd>@(string.IsNullOrWhiteSpace(activo.Modelo) ? "—" : activo.Modelo)</dd>
+        </div>
+        <div class="ficha-campo">
+            <dt>Serie</dt>
+            <dd>@(string.IsNullOrWhiteSpace(activo.Serie) ? "—" : activo.Serie)</dd>
+        </div>
+    </dl>
+</section>
+
+<section class="ficha-seccion">
+    <h3 class="ficha-seccion-titulo">Clasificación</h3>
+    <dl class="ficha-campos">
+        <div class="ficha-campo ficha-campo-ancho">
+            <dt>Cuenta / Departamento</dt>
+            <dd>
+                @if (string.IsNullOrWhiteSpace(activo.CentroCostosDepartamento))
+                {
+                    <text>—</text>
+                }
+                else if (string.IsNullOrWhiteSpace(Model.CuentaDepartamento))
+                {
+                    @activo.CentroCostosDepartamento
+                }
+                else
+                {
+                    @($"{Model.CuentaDepartamento} / {activo.CentroCostosDepartamento}")
+                }
+            </dd>
+        </div>
+        <div class="ficha-campo">
+            <dt>Línea</dt>
+            <dd>@activo.Linea</dd>
+        </div>
+        <div class="ficha-campo">
+            <dt>Tipo</dt>
+            <dd>@activo.Tipo</dd>
+        </div>
+        <div class="ficha-campo">
+            <dt>Marca</dt>
+            <dd>@activo.Marca</dd>
+        </div>
+        <div class="ficha-campo">
+            <dt>Estado</dt>
+            <dd>@activo.Estado</dd>
+        </div>
+        <div class="ficha-campo">
+            <dt>Responsable</dt>
+            <dd>@activo.Responsable</dd>
+        </div>
+    </dl>
+</section>
+
+<section class="ficha-seccion">
+    <h3 class="ficha-seccion-titulo">Factura</h3>
+    <dl class="ficha-campos">
+        <div class="ficha-campo">
+            <dt>Número de factura</dt>
+            <dd>@(string.IsNullOrWhiteSpace(activo.NumeroFactura) ? "—" : activo.NumeroFactura)</dd>
+        </div>
+        <div class="ficha-campo">
+            <dt>Fecha de factura</dt>
+            <dd>@(activo.FechaFactura?.ToString("dd/MM/yyyy") ?? "—")</dd>
+        </div>
+        <div class="ficha-campo ficha-campo-ancho">
+            <dt>Proveedor</dt>
+            <dd>@(string.IsNullOrWhiteSpace(activo.NombreProveedor) ? "—" : activo.NombreProveedor)</dd>
+        </div>
+    </dl>
+</section>
+
+<section class="ficha-seccion">
+    <h3 class="ficha-seccion-titulo">Imágenes</h3>
+    @if (Model.Imagenes.Count == 0)
+    {
+        <p class="ficha-imagenes-vacio">Este activo no tiene imágenes.</p>
+    }
+    else
+    {
+        <div class="ficha-imagenes">
+            @foreach (var ruta in Model.Imagenes)
+            {
+                <img src="@Url.Action("Imagen", "Activos", new { ruta })"
+                     alt="Imagen del activo"
+                     class="ficha-imagen" />
+            }
+        </div>
+    }
+</section>
+
+<section class="ficha-seccion">
+    <h3 class="ficha-seccion-titulo">Código de barras</h3>
+    <div class="ficha-barra">
+        @if (barcodeValido)
+        {
+            <img src="@Url.Action("CodigoBarra", "Activos", new { codigo = activo.CodigoInventario })"
+                 alt="Código de barras Code 128" />
+            <div class="ficha-barra-texto">@activo.CodigoInventario</div>
+        }
+        else
+        {
+            <div class="ficha-barra-vacio">Sin código de barras disponible.</div>
+        }
+    </div>
+</section>
+
+<partial name="_PieImpresion" />

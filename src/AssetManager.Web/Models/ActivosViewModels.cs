@@ -35,6 +35,13 @@ public sealed class ActivoFormViewModel
 
     public IReadOnlyList<string> Proveedores { get; set; } = [];
 
+    /// <summary>
+    /// Cuenta de departamento por nombre; se muestra junto al nombre en el
+    /// selector y en la hoja de impresión.
+    /// </summary>
+    public IReadOnlyDictionary<string, string?> CuentasDepartamentos { get; set; } =
+        new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Rutas relativas de las imágenes ya guardadas del activo (solo edición).</summary>
     public IReadOnlyList<string> ImagenesExistentes { get; set; } = [];
 
@@ -65,4 +72,19 @@ public sealed class ActivoDetalleViewModel
 
     public PagedResult<DepreciacionListadoDto> Historial { get; init; } =
         PagedResult<DepreciacionListadoDto>.Vacio();
+
+    /// <summary>Cuenta de departamento del activo; null si no tiene cuenta.</summary>
+    public string? CuentaDepartamento { get; init; }
+}
+
+/// <summary>Reporte imprimible de la ficha técnica de un activo.</summary>
+public sealed class ActivoReporteViewModel
+{
+    public ActivoFormDto Activo { get; init; } = new();
+
+    /// <summary>Rutas relativas de las imágenes del activo, en orden.</summary>
+    public IReadOnlyList<string> Imagenes { get; init; } = [];
+
+    /// <summary>Cuenta de departamento del activo; null si no tiene cuenta.</summary>
+    public string? CuentaDepartamento { get; init; }
 }

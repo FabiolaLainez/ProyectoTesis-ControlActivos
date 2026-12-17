@@ -30,9 +30,9 @@ public sealed class ActivoValidator : AbstractValidator<ActivoFormDto>
             .MaximumLength(50).WithMessage("La unidad no puede superar los 50 caracteres.");
 
         RuleFor(x => x.CentroCostosDepartamento)
-            .NotEmpty().WithMessage("El centro de costos o departamento es obligatorio.")
+            .NotEmpty().WithMessage("El departamento es obligatorio.")
             .MaximumLength(150)
-            .WithMessage("El centro de costos o departamento no puede superar los 150 caracteres.");
+            .WithMessage("El departamento no puede superar los 150 caracteres.");
 
         RuleFor(x => x.Ubicacion)
             .NotEmpty().WithMessage("La ubicación es obligatoria.")

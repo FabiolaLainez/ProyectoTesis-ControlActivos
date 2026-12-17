@@ -4,6 +4,21 @@
     var subtitulo = Model.EsEdicion
         ? "Actualice los datos del activo seleccionado."
         : "Registre los datos del activo. Los campos con * son obligatorios.";
+
+    // "Enfermería" → "101-02 / Enfermería" (cuenta primero); sin cuenta,
+    // solo el nombre.
+    string ConCuenta(string? departamento)
+    {
+        if (string.IsNullOrWhiteSpace(departamento))
+        {
+            return "—";
+        }
+
+        return Model.CuentasDepartamentos.TryGetValue(departamento, out var cuenta)
+            && !string.IsNullOrWhiteSpace(cuenta)
+            ? $"{cuenta} / {departamento}"
+            : departamento;
+    }
 }
 
 <form id="formActivo"
@@ -53,9 +68,17 @@
                 </div>
 
                 <div class="col-md-6">
-                    <label asp-for="Activo.Unidad" class="form-label"></label>
-                    <input asp-for="Activo.Unidad" class="form-control" maxlength="50" />
-                    <span asp-validation-for="Activo.Unidad" class="text-danger small"></span>
+                    <label class="form-label">Unidad</label>
+                    @*
+                        Valor fijo 1 en todo el sistema: el input oculto lleva el
+                        nombre del modelo para que el POST lo enlace, pero sin
+                        asp-for para que el tag helper no lo sustituya por el
+                        valor del modelo (vacío al crear).
+                    *@
+                    <input type="hidden" name="Activo.Unidad" id="Activo_Unidad" value="1" />
+                    <input type="text" class="form-control" value="1" readonly
+                           aria-describedby="unidadAyuda" />
+                    <div id="unidadAyuda" class="form-text">Cada activo representa una unidad; el valor es siempre 1.</div>
                 </div>
 
                 <div class="col-md-6">
@@ -84,12 +107,20 @@
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-6 col-lg-4">
-                    <label asp-for="Activo.CentroCostosDepartamento" class="form-label">Centro de costos / Departamento <span class="text-danger">*</span></label>
+                    <label asp-for="Activo.CentroCostosDepartamento" class="form-label">Cuenta / Departamento <span class="text-danger">*</span></label>
                     <select asp-for="Activo.CentroCostosDepartamento" class="form-select">
                         <option value="">Seleccione…</option>
                         @foreach (var opcion in Model.CentrosCostos)
                         {
-                            <option value="@opcion">@opcion</option>
+                            var cuenta = Model.CuentasDepartamentos.TryGetValue(opcion, out var c)
+                                ? c
+                                : null;
+                            <option value="@opcion"
+                                    data-cuenta="@(cuenta ?? string.Empty)">
+                                @(string.IsNullOrWhiteSpace(cuenta)
+                                    ? opcion
+                                    : $"{cuenta} / {opcion}")
+                            </option>
                         }
                     </select>
                     <span asp-validation-for="Activo.CentroCostosDepartamento" class="text-danger small"></span>
@@ -333,7 +364,8 @@
             </div>
             <div class="ficha-campo">
                 <dt>Unidad</dt>
-                <dd data-campo="Unidad">@Model.Activo.Unidad</dd>
+                @* Siempre 1: el valor fijo evita dependencia del modelo (vacío al crear). *@
+                <dd data-campo="Unidad">1</dd>
             </div>
             <div class="ficha-campo">
                 <dt>Ubicación</dt>
@@ -353,9 +385,9 @@
     <section class="ficha-seccion">
         <h3 class="ficha-seccion-titulo">Clasificación</h3>
         <dl class="ficha-campos">
-            <div class="ficha-campo">
-                <dt>Centro de costos / Departamento</dt>
-                <dd data-campo="CentroCostosDepartamento">@Model.Activo.CentroCostosDepartamento</dd>
+            <div class="ficha-campo ficha-campo-ancho">
+                <dt>Cuenta / Departamento</dt>
+                <dd data-campo="CentroCostosDepartamento">@ConCuenta(Model.Activo.CentroCostosDepartamento)</dd>
             </div>
             <div class="ficha-campo">
                 <dt>Línea</dt>

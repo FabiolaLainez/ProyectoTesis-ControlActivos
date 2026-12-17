@@ -9,16 +9,16 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding-bottom: 0.5rem;
-  margin-bottom: 0.75rem;
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.5rem;
   border-bottom: 2px solid #000;
   break-after: avoid;
 }
 
 .ficha-logo {
   flex: 0 0 auto;
-  width: 3.4rem;
-  height: 3.4rem;
+  width: 2.8rem;
+  height: 2.8rem;
   object-fit: contain;
 }
 
@@ -67,14 +67,16 @@
   color: #495057;
 }
 
+/* Espacios compactos: la ficha con un campo por fila debe caber en una
+   sola página A4 (16 filas + imágenes + código de barras + pie). */
 .ficha-seccion {
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.45rem;
   break-inside: avoid;
 }
 
 .ficha-seccion-titulo {
-  margin: 0 0 0.35rem;
-  padding-bottom: 0.15rem;
+  margin: 0 0 0.25rem;
+  padding-bottom: 0.1rem;
   color: #000;
   font-size: 0.82rem;
   font-weight: 700;
@@ -84,22 +86,32 @@
   break-after: avoid;
 }
 
+/* Un campo por fila: todos los valores arrancan en la misma posición
+   horizontal. Antes iban 2 por fila y los de la columna derecha
+   (Código de inventario, Ubicación, Serie) empezaban a ~71% del ancho,
+   sin alinearse con los de la izquierda. */
 .ficha-campos {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.25rem 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.12rem 0;
   margin: 0;
 }
 
+/* La etiqueta ocupa 21% del ancho completo (equivale al 42% de media
+   columna que tenían los campos normales) y el valor siempre empieza
+   ahí, alineado en todas las filas. */
 .ficha-campo {
   display: grid;
-  grid-template-columns: 42% minmax(0, 1fr);
+  grid-template-columns: 21% minmax(0, 1fr);
   gap: 0.5rem;
-  padding: 0.1rem 0;
+  padding: 0.04rem 0;
   border-bottom: 1px dotted #dee2e6;
   break-inside: avoid;
 }
 
+/* Con una sola columna el campo ya es de ancho completo; se conserva la
+   regla por compatibilidad y hereda las 21% de .ficha-campo, de modo que
+   descripción y proveedor quedan alineados con el resto. */
 .ficha-campo-ancho {
   grid-column: 1 / -1;
 }
@@ -124,8 +136,8 @@
 }
 
 .ficha-imagen {
-  max-height: 6.5rem;
-  max-width: 9rem;
+  max-height: 4rem;
+  max-width: 6rem;
   object-fit: contain;
   border: 1px solid #adb5bd;
 }
@@ -142,7 +154,7 @@
 }
 
 .ficha-barra img {
-  max-height: 3rem;
+  max-height: 2.2rem;
 }
 
 .ficha-barra-vacio {
@@ -159,8 +171,8 @@
 }
 
 .ficha-pie {
-  margin-top: 1.25rem;
-  padding-top: 0.5rem;
+  margin-top: 0.8rem;
+  padding-top: 0.4rem;
   border-top: 1px solid #adb5bd;
   break-inside: avoid;
 }
@@ -174,9 +186,9 @@
 
 .ficha-firmas {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
-  margin-top: 2.5rem;
+  margin-top: 1.5rem;
 }
 
 .ficha-firma {

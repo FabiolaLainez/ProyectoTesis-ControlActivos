@@ -181,14 +181,42 @@ public sealed class ActivoService : IActivoService
             .Select(d => d.Nombre)
             .ToListAsync(cancellationToken);
 
+        var cuentasDepartamentos = await _dbContext.Departamentos
+            .AsNoTracking()
+            .Where(d => d.CuentaDepartamento != null)
+            .ToDictionaryAsync(
+                d => d.Nombre,
+                d => d.CuentaDepartamento,
+                StringComparer.OrdinalIgnoreCase,
+                cancellationToken);
+
         return new CatalogosActivosDto
         {
             Estados = estados,
             Marcas = marcas,
             Lineas = lineas,
             Proveedores = proveedores,
-            Departamentos = departamentos
+            Departamentos = departamentos,
+            CuentasDepartamentos = cuentasDepartamentos
         };
+    }
+
+    public async Task<string?> ObtenerCuentaDepartamentoAsync(
+        string nombreDepartamento,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(nombreDepartamento))
+        {
+            return null;
+        }
+
+        var nombre = nombreDepartamento.Trim();
+
+        return await _dbContext.Departamentos
+            .AsNoTracking()
+            .Where(d => d.Nombre == nombre)
+            .Select(d => d.CuentaDepartamento)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<ResultadoOperacion> CrearAsync(
@@ -370,7 +398,11 @@ public sealed class ActivoService : IActivoService
         activo.Codigo = dto.Codigo.Trim();
         activo.CodigoInventario = dto.CodigoInventario.Trim();
         activo.DescripcionEquipo = dto.DescripcionEquipo.Trim();
-        activo.Unidad = Normalizar(dto.Unidad);
+
+        // Unidad es siempre 1: cada activo representa una sola unidad y el
+        // campo no se captura ni se edita en ninguna pantalla.
+        activo.Unidad = "1";
+
         activo.CentroCostosDepartamento = dto.CentroCostosDepartamento.Trim();
         activo.Ubicacion = dto.Ubicacion.Trim();
         activo.Modelo = Normalizar(dto.Modelo);
@@ -390,7 +422,10 @@ public sealed class ActivoService : IActivoService
         Codigo = activo.Codigo,
         CodigoInventario = activo.CodigoInventario,
         DescripcionEquipo = activo.DescripcionEquipo,
-        Unidad = activo.Unidad,
+
+        // Unidad es siempre 1 en todo el sistema (ver Aplicar); se fuerza
+        // también al leer para que los registros antiguos muestren 1.
+        Unidad = "1",
         CentroCostosDepartamento = activo.CentroCostosDepartamento,
         Ubicacion = activo.Ubicacion,
         Modelo = activo.Modelo,

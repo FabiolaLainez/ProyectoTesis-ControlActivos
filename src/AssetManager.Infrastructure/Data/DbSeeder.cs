@@ -403,7 +403,15 @@ public static class DbSeeder
     {
         var userManager = proveedor.GetRequiredService<UserManager<ApplicationUser>>();
 
-        var email = configuration["Seed:AdminEmail"] ?? "admin@hospitalbendana.com";
+        var email = configuration["Seed:AdminEmail"];
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            throw new InvalidOperationException(
+                "Falta la clave 'Seed:AdminEmail' en la configuración (appsettings.json): " +
+                "es obligatoria para crear el administrador inicial.");
+        }
+
         var password = configuration["Seed:AdminPassword"] ?? PasswordAdministradorPredeterminada;
 
         var usuario = await userManager.FindByEmailAsync(email);

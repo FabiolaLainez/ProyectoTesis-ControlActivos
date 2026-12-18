@@ -107,6 +107,23 @@ builder.Services.AddControllersWithViews(opciones =>
 var app = builder.Build();
 
 // ---------------------------------------------------------------------------
+// Configuración obligatoria de correos: los valores no tienen respaldo en el
+// código, así que si falta una clave la app no arranca (evita enviar desde una
+// dirección vacía o crear un administrador con un correo inventado).
+// ---------------------------------------------------------------------------
+if (string.IsNullOrWhiteSpace(app.Configuration["Email:Remitente"]))
+{
+    throw new InvalidOperationException(
+        "Falta la clave 'Email:Remitente' en la configuración (appsettings.json).");
+}
+
+if (string.IsNullOrWhiteSpace(app.Configuration["Seed:AdminEmail"]))
+{
+    throw new InvalidOperationException(
+        "Falta la clave 'Seed:AdminEmail' en la configuración (appsettings.json).");
+}
+
+// ---------------------------------------------------------------------------
 // Pipeline HTTP.
 // ---------------------------------------------------------------------------
 app.UseExceptionHandler("/Home/Error");

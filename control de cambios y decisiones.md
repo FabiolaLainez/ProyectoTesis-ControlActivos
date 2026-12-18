@@ -57,6 +57,58 @@ decisiones técnicas adoptadas con su justificación.
 
 > Las nuevas entradas se insertan aquí, en la parte superior.
 
+### [2026-12-18] Sesión — Correcciones de Fase 1: correos sin valores hardcodeados
+**Tipo:** Mejora + Bug
+**Estado:** Completado
+**Commit:** sin commit (cambios en working tree)
+
+**Objetivo**
+- Eliminar los correos escritos en el código y sustituirlos por **validación de
+  arranque**: si falta la configuración, la app falla en el primer segundo con un
+  mensaje claro, en vez de usar silenciosamente un valor inventado.
+
+**Subtareas**
+1. `Configuration/EmailOptions.cs`: `Remitente` ya no tiene el default
+   `no-responder@hospitalbendana.com` (queda vacío y documentado como obligatorio).
+2. `Data/DbSeeder.cs`: se quitó `?? "admin@hospitalbendana.com"`; si falta
+   `Seed:AdminEmail` lanza `InvalidOperationException` con mensaje en español.
+3. `Program.cs`: validación de arranque justo después de `builder.Build()` —
+   exige `Email:Remitente` y `Seed:AdminEmail` no vacíos antes del pipeline y del
+   seed (aquí `app.Configuration` ya incluye los aportes de la fábrica de pruebas).
+4. Placeholders de las 5 vistas de cuentas (Login, Primer acceso, Recuperar y
+   Reactivar contraseña, Crear usuario) → `usuario@correo.com`.
+5. Prueba nueva `ConfiguracionObligatoriaTests` (2 casos): con cada clave vacía,
+   `CreateClient()` lanza la excepción que nombra la clave.
+6. Documentación: `AGENTS.md` — sección «Claves obligatorias de correo».
+
+**Decisiones**
+- **Validar después de `builder.Build()`**: es el primer punto donde la
+  configuración está completa (incluidos los aportes de `WebApplicationFactory`);
+  sigue ocurriendo antes de atender peticiones y antes del seed.
+- **`ValorPorDefecto` de `OpcionesDominiosCorreo` se conserva** (decisión del
+  usuario): es la red de seguridad de la lista blanca; sin él, una clave borrada
+  bloquearía el login de todos. El valor real vive en `appsettings.json`.
+- `Seed:AdminPassword` mantiene su respaldo documentado (`Admin123!`): no es un
+  correo y está fuera del alcance de este cambio.
+- El SMTP sigue protegido además por la validación de `Email:Host` ya existente
+  en `EmailSender`.
+
+**Verificación**
+- `dotnet build AssetManager.slnx` → 0 advertencias / 0 errores.
+- `dotnet test AssetManager.slnx` → 280 pruebas en verde (152 unitarias + 128 integración).
+- `dotnet format --verify-no-changes --no-restore` → sin cambios pendientes.
+- La app estaba corriendo (PID 17540) y hubo que cerrarla para compilar (autorizado
+  por el usuario).
+
+**Notas / pendientes**
+- Los placeholders de **Notificaciones → Configuración**
+  (`jefe.enfermeria@hospitalbendana.com`, `encargado.af@hospitalbendana.com`) siguen
+  como ejemplos institucionales: pendiente de decisión del usuario.
+- Sigue en pie el pendiente de la entrada anterior: prefijo de ModelState en
+  `Activos`, `Depreciación` y `Roles`.
+
+---
+
 ### [2026-12-17] Sesión — Correcciones de Fase 1: dominios de correo en el Login
 **Tipo:** Funcionalidad + Bug
 **Estado:** Completado

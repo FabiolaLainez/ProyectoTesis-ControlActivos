@@ -26,7 +26,11 @@ public sealed class EmailOptions
 
     public string? Password { get; set; }
 
-    public string Remitente { get; set; } = "no-responder@hospitalbendana.com";
+    /// <summary>
+    /// Dirección que envía los correos. Es obligatoria: no hay valor por defecto
+    /// en el código y la aplicación no arranca sin <c>Email:Remitente</c>.
+    /// </summary>
+    public string Remitente { get; set; } = string.Empty;
 
     public string NombreRemitente { get; set; } = "AHISA-ACTIVOS";
 

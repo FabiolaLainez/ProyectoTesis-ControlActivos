@@ -106,6 +106,13 @@ Claves principales en `src/AssetManager.Web/appsettings.json`:
 El administrador inicial debe cambiar la contraseña en el primer acceso. Los usuarios
 y claves reales no deben versionarse en `appsettings.Production.json`.
 
+**Claves obligatorias de correo**: `Email:Remitente` y `Seed:AdminEmail` **no tienen
+valor por defecto en el código**; si faltan o están vacías, la aplicación no arranca
+(validación en `Program.cs` con mensaje claro, y `DbSeeder` también falla si no
+encuentra `Seed:AdminEmail`). Así nunca se envía desde un correo inventado ni se crea
+un administrador con un correo hardcodeado. Los placeholders de las vistas de cuentas
+usan `usuario@correo.com` (solo texto de ayuda).
+
 **Contraseña SMTP**: la contraseña del usuario de correo se guarda en la tabla
 **`CredencialesSmtp`** (registro único `Id = 1`), nunca en `appsettings.json` ni en
 Git. La tabla **no** implementa `IAuditable` para que la contraseña no aparezca en la
